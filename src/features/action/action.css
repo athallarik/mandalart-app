@@ -1,0 +1,20 @@
+/* The action page: facts on the left, the chart with the young leaf on the right; one column on phones. */
+.action-columns { display: grid; gap: 1.125rem; margin-top: 4px; }
+.action-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 20px; }
+.leaf-chart { position: relative; }
+.leaf-chart-days { border-radius: 8px; outline-offset: 4px; }
+.leaf-chart-days svg { touch-action: pan-y; }
+/* her pot stands on the ground line of the chart */
+.leaf-chart .action-leaf { position: absolute; left: 0; bottom: 14.8%; height: 88%; }
+.action-leaf-beside { height: 150px; margin-bottom: 26px; }
+.action-read { margin-top: 2px; min-height: 2.6em; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.action-say { margin-top: 6px; font-size: 1.125rem; font-weight: 700; line-height: 1.25; }
+.action-offer { display: grid; gap: 12px; border-block: 2px solid var(--ink); padding: 14px 0; }
+@media (min-width: 900px) {
+  .action-columns { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 4rem; }
+  .leaf-chart .action-leaf { bottom: 8.2%; height: 52%; }
+  .action-leaf-beside { height: 200px; }
+  .action-read { min-height: 1.4em; margin-top: 4px; }
+  .action-say { font-size: 1.375rem; margin-top: 10px; }
+  .action-offer { max-width: 36rem; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; }
+}

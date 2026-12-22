@@ -8,13 +8,10 @@ function write(patch) {
   try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...patch })) } catch { /* storage unavailable */ }
 }
 
-/** 'on' (animated), 'calm' (no motion, text only), 'off'. */
+/** How much moves: 'on' (everything), 'calm' (small, no confetti), 'off' (instant). */
 export const MODES = ['on', 'calm', 'off']
 export const getMode = () => (MODES.includes(read().mode) ? read().mode : 'on')
 export const setMode = (mode) => write({ mode })
-
-export const getLastActionAt = () => read().lastActionAt ?? 0
-export const setLastActionAt = (t) => write({ lastActionAt: t })
 
 export const getLastLine = (kind) => read().lines?.[kind] ?? null
 export const setLastLine = (kind, line) => write({ lines: { ...read().lines, [kind]: line } })

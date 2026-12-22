@@ -11,14 +11,14 @@ import { Page } from '@/shared/ui/Page'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { buildGridModel } from '@/features/grid/gridModel'
 import { MandalartGrid } from '@/features/grid/MandalartGrid'
-import { MobileGrid } from '@/features/grid/MobileGrid'
+import { ZoomGrid } from '@/features/grid/ZoomGrid'
 import { PeriodSummary } from './PeriodSummary'
 
 export default function ArchiveViewPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const today = useToday()
-  const desktop = useMediaQuery('(min-width: 768px)')
+  const desktop = useMediaQuery('(min-width: 1400px)')
   const [zoomed, setZoomed] = useState(null)
   const { data: tree, isLoading } = useMandalart(id)
   const end = tree ? minDate(minDate(tree.periodEnd, tree.archivedOn ?? tree.periodEnd), today) : null
@@ -32,7 +32,7 @@ export default function ArchiveViewPage() {
   if (isLoading || logs.isLoading) return <Page width="max-w-[85rem]"><Skeleton className="h-96" /></Page>
   if (!tree) return <Page title="Arsip tidak ditemukan"><Link to="/arsip" className="font-medium text-kon underline underline-offset-4">Kembali ke Arsip</Link></Page>
 
-  const handlers = { onAction: (cell) => navigate(`/aksi/${cell.action.id}?m=${tree.id}`), onAspect: () => {}, onAddAction: () => {}, onAddAspect: () => {} }
+  const handlers = { onAction: (cell) => navigate(`/aksi/${cell.action.id}?m=${tree.id}`), onAddAction: () => {}, onAddAspect: () => {} }
 
   return (
     <Page width="max-w-[85rem]">
@@ -41,7 +41,7 @@ export default function ArchiveViewPage() {
       <h1 className="display mb-8 mt-1.5 text-[2.25rem] text-balance md:text-[3rem]">{tree.goal}</h1>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div>
-          {desktop ? <MandalartGrid model={model} readOnly {...handlers} /> : <MobileGrid model={model} zoomed={zoomed} setZoomed={setZoomed} readOnly {...handlers} />}
+          {desktop ? <MandalartGrid model={model} readOnly {...handlers} /> : <ZoomGrid model={model} zoomed={zoomed} setZoomed={setZoomed} readOnly {...handlers} />}
           <p className="mt-4 text-xs text-muted">Makin hijau, makin konsisten sepanjang periode</p>
         </div>
         <div className="flex flex-col gap-4">

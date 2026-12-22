@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Navigate } from 'react-router'
-import { MailCheck } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import supabase from '@/shared/lib/supabase'
 import { useSession } from '@/shared/lib/session'
-import { Button } from '@/shared/ui/Button'
-import { Field, TextInput } from '@/shared/ui/Field'
 import { Mark } from '@/shared/ui/Mark'
 import { InviteOnlyNotice } from './InviteOnlyNotice'
-import { Segmented } from '@/shared/ui/Segmented'
+import { Cast } from './cast/Cast'
+import { viewOf } from './cast/pose'
+import { useCast } from './cast/useCast'
 import { describeLoginError } from './loginErrors'
+import './login.css'
 
 function GoogleIcon() {
   return (
@@ -21,19 +22,47 @@ function GoogleIcon() {
   )
 }
 
+const MODES = [{ value: 'password', label: 'Password' }, { value: 'link', label: 'Tautan email' }]
+
+/* pressing a button must not take focus from the field, or the phone keyboard closes under the finger */
+const keepFocus = (e) => e.preventDefault()
+
 export default function LoginPage() {
   const { session } = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [mode, setMode] = useState('password')
+  const [show, setShow] = useState(false)
+  const [focus, setFocus] = useState(null)
   const [status, setStatus] = useState(() => {
     // OAuth errors (e.g. an uninvited Google account) come back in the URL
     const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search)
     const desc = params.get('error_description')
     return desc ? describeLoginError({ message: desc }) : { kind: 'idle' }
   })
+  const formRef = useRef(null)
+  const linkMode = mode === 'link'
+  const view = viewOf({ status: status.kind, email, password, show: show && !linkMode, focus })
+  const { svgRef, startled } = useCast({ view, emailLength: email.length, linkMode, formRef })
 
   if (session) return <Navigate to="/" replace />
+
+  const sending = status.kind === 'sending'
+  const failed = status.kind === 'error'
+
+  /* typing again withdraws the last answer */
+  const edit = (set) => (e) => {
+    set(e.target.value)
+    if (!sending) setStatus({ kind: 'idle' })
+  }
+
+  /* a field that is removed while focused never reports blur, so its focus is dropped here */
+  function pickMode(next) {
+    setMode(next)
+    setShow(false)
+    setFocus((f) => (f === 'password' ? null : f))
+    if (!sending) setStatus({ kind: 'idle' })
+  }
 
   async function signInPassword() {
     if (!password) return setStatus({ kind: 'error', message: 'Isi password dulu.' })
@@ -43,16 +72,18 @@ export default function LoginPage() {
     setStatus(error ? describeLoginError(error) : { kind: 'idle' })
   }
 
-  async function sendLink(e) {
+  async function submit(e) {
     e.preventDefault()
+    if (sending) return
     if (!email.trim()) return setStatus({ kind: 'error', message: 'Isi email dulu.' })
-    if (mode === 'password') return signInPassword()
+    if (!linkMode) return signInPassword()
     setStatus({ kind: 'sending' })
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
     })
     if (error) console.error(error)
+    else setFocus(null)
     setStatus(error ? describeLoginError(error) : { kind: 'sent' })
   }
 
@@ -61,85 +92,81 @@ export default function LoginPage() {
     if (error) setStatus(describeLoginError(error))
   }
 
-  return (
-    <main className="flex min-h-dvh flex-col lg:flex-row">
-      <Intro />
-      <section className="flex flex-1 items-center justify-center px-5 py-10 lg:px-8" aria-label="Masuk">
-        <div className="card w-full max-w-[26.25rem] p-6 md:p-8">
-          <h2 className="text-[1.75rem] font-bold tracking-[-0.02em]">Masuk</h2>
-          <p className="mt-1 text-muted">Lanjutkan lembar hari ini.</p>
+  const field = (name) => ({
+    onFocus: () => setFocus(name),
+    onBlur: () => setFocus(null),
+    'aria-describedby': 'login-error',
+    'aria-invalid': failed,
+  })
 
+  return (
+    <main className="login" data-typing={focus ? '' : undefined}>
+      <div className="login-left">
+        <div className="login-stage">
+          <div className="login-brand"><Mark size={30} /><span>Mandalart</span></div>
+          <Cast view={view} startled={startled} svgRef={svgRef} />
+        </div>
+        <div className="login-band"><p>Satu tujuan, delapan arah, enam puluh empat langkah.</p></div>
+      </div>
+
+      <section className="login-panel" aria-label="Masuk" ref={formRef}>
+        <div className="login-column">
           {status.kind === 'sent' ? (
-            <div className="mt-6 flex gap-3 rounded-[var(--radius-control)] bg-done-tint p-4" role="status">
-              <MailCheck className="mt-0.5 size-5 shrink-0 text-done" strokeWidth={1.75} aria-hidden />
-              <div>
-                <p className="font-semibold">Cek email kamu</p>
-                <p className="mt-1 text-sm text-muted">Tautan masuk sudah dikirim ke <span className="text-ink">{email}</span>. Buka dari perangkat ini.</p>
-                <button className="mt-3 text-sm font-semibold text-kon underline underline-offset-4" onClick={() => setStatus({ kind: 'idle' })}>Pakai email lain</button>
-              </div>
+            <div className="login-sent" role="status" data-watch="message">
+              <h1>Cek email kamu</h1>
+              <p>Tautan masuk sudah dikirim ke <b>{email}</b>. Buka dari perangkat ini.</p>
+              <button type="button" className="login-link" onClick={() => setStatus({ kind: 'idle' })}>Pakai email lain</button>
             </div>
           ) : (
-            <form onSubmit={sendLink} className="mt-6 flex flex-col gap-[1.125rem]" noValidate>
-              <Segmented label="Cara masuk" value={mode} className="grid w-full grid-cols-2"
-                onChange={(m) => { setMode(m); setStatus({ kind: 'idle' }) }}
-                options={[{ value: 'password', label: 'Password' }, { value: 'link', label: 'Tautan email' }]} />
-              <Field label="Email" error={status.kind === 'error' ? status.message : undefined}>
-                {({ id, describedBy, invalid }) => (
-                  <TextInput id={id} type="email" autoComplete="email" inputMode="email" placeholder="nama@email.com"
-                    value={email} onChange={(e) => setEmail(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid} />
+            <>
+              <header className="login-head">
+                <h1>Masuk</h1>
+                <p>Lanjutkan lembar hari ini.</p>
+              </header>
+              <form onSubmit={submit} noValidate>
+                <div className="login-tabs" role="radiogroup" aria-label="Cara masuk">
+                  {MODES.map((m) => (
+                    <button key={m.value} type="button" role="radio" aria-checked={mode === m.value}
+                      onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => pickMode(m.value)}>
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="login-field" data-bad={failed || undefined}>
+                  <label htmlFor="login-email">Email</label>
+                  <div className="login-line">
+                    <input id="login-email" data-watch="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none"
+                      spellCheck={false} placeholder="nama@email.com" value={email} onChange={edit(setEmail)} {...field('email')} />
+                  </div>
+                </div>
+                {!linkMode && (
+                  <div className="login-field" data-bad={failed || undefined}>
+                    <label htmlFor="login-password">Password</label>
+                    <div className="login-line">
+                      <input id="login-password" data-watch="password" type={show ? 'text' : 'password'} autoComplete="current-password"
+                        autoCapitalize="none" spellCheck={false} enterKeyHint="go" value={password} onChange={edit(setPassword)} {...field('password')} />
+                      <button type="button" className="login-eye" onPointerDown={keepFocus} onMouseDown={keepFocus}
+                        onClick={() => setShow((v) => !v)} aria-label={show ? 'Sembunyikan password' : 'Tampilkan password'}>
+                        {show ? <Eye size={22} aria-hidden /> : <EyeOff size={22} aria-hidden />}
+                      </button>
+                    </div>
+                  </div>
                 )}
-              </Field>
-              {mode === 'password' && (
-                <Field label="Password">
-                  {({ id }) => (
-                    <TextInput id={id} type="password" autoComplete="current-password" value={password}
-                      onChange={(e) => setPassword(e.target.value)} />
-                  )}
-                </Field>
-              )}
-              {status.kind === 'invite-only' && <InviteOnlyNotice email={email} />}
-              <Button type="submit" size="lg" loading={status.kind === 'sending'}>{mode === 'password' ? 'Masuk' : 'Kirim tautan masuk'}</Button>
-              <div className="flex items-center gap-3 text-[0.8125rem] text-muted" aria-hidden>
-                <span className="h-px flex-1 bg-rule" />atau<span className="h-px flex-1 bg-rule" />
-              </div>
-              <Button type="button" variant="secondary" size="lg" onClick={google}><GoogleIcon />Masuk dengan Google</Button>
-              <p className="text-[0.8125rem] text-muted">
-                {mode === 'password' ? 'Lupa password? Pakai tautan email. ' : ''}Web ini masih tertutup. Belum punya akses? Minta undangan ke pemilik.
-              </p>
-            </form>
+                <p id="login-error" className="login-error" role="alert">{failed ? status.message : null}</p>
+                {status.kind === 'invite-only' && <InviteOnlyNotice email={email} />}
+                <button type="submit" className="login-go pressable" data-watch="go" aria-busy={sending}
+                  onPointerDown={keepFocus} onMouseDown={keepFocus}>
+                  {sending ? 'Sebentar...' : linkMode ? 'Kirim tautan masuk' : 'Masuk'}
+                </button>
+                <div className="login-more">
+                  <button type="button" className="login-google pressable" onClick={google}><GoogleIcon />Masuk dengan Google</button>
+                  <p>{linkMode ? 'Tautannya dikirim ke email dan sekali pakai.' : 'Lupa password? Pakai tautan email.'} Belum punya akses? Minta undangan ke pemilik.</p>
+                </div>
+              </form>
+            </>
           )}
         </div>
       </section>
     </main>
-  )
-}
-
-const monthYear = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' })
-const weekdayName = new Intl.DateTimeFormat('id-ID', { weekday: 'long' })
-
-/** Terracotta panel with a wall-calendar sheet showing today. */
-function Intro() {
-  const now = new Date()
-  return (
-    <section className="flex flex-col justify-between gap-10 bg-kon px-6 py-8 text-[#fff6ee] lg:min-h-dvh lg:flex-[1_1_50%] lg:px-16 lg:py-14" aria-label="Pengantar">
-      <div className="flex items-center gap-2.5">
-        <span className="flex rounded-md bg-[#fff6ee] p-[3px]"><Mark size={24} /></span>
-        <span className="text-[1.25rem] font-bold">Mandalart</span>
-      </div>
-      <div className="hidden w-full max-w-[23.75rem] overflow-hidden rounded-[var(--radius-panel)] bg-surface text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.45)] lg:block" aria-hidden>
-        <div className="flex h-10 items-center justify-between bg-ink px-[1.125rem] text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-[#fff6ee]">
-          {monthYear.format(now)}
-          <span className="flex gap-3.5"><span className="size-2.5 rounded-full bg-kon" /><span className="size-2.5 rounded-full bg-kon" /></span>
-        </div>
-        <div className="px-6 pb-5 pt-4">
-          <p className="label capitalize text-muted">{weekdayName.format(now)}</p>
-          <p className="numeral text-[9.375rem]">{now.getDate()}</p>
-        </div>
-      </div>
-      <div>
-        <h1 className="max-w-[32.5rem] text-[2.25rem] font-bold leading-[1.05] tracking-[-0.02em] text-balance lg:text-[2.875rem]">Satu tujuan, delapan arah, enam puluh empat langkah.</h1>
-        <p className="mt-3.5 max-w-[28.75rem] text-[1.0625rem] opacity-85">Isi satu lembar tiap hari. Lihat dirimu tumbuh pelan-pelan.</p>
-      </div>
-    </section>
   )
 }

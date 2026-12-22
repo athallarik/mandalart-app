@@ -1,5 +1,6 @@
-import { addDays, daysBetween, weekStart } from '@/domain/dates'
+import { addDays, daysBetween, weekStart, weekdayOf } from '@/domain/dates'
 import { dailyTally } from '@/domain/sheet'
+import { formatShortDate } from '@/shared/lib/format'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
@@ -39,6 +40,8 @@ export function periodWeeks(start, end) {
     }
     weeks.push(week)
   }
+  // a period that starts at the end of a month: its label would run into the next one
+  if (months.length > 1 && months[1].week - months[0].week < 2) months.shift()
   return { weeks, months }
 }
 
@@ -52,3 +55,33 @@ export function periodDays(tree, logsByAction, today) {
   }
   return out
 }
+
+/** Cut the weeks into bands that fit a width, with squares as large as fits. */
+export function mapBands(weekCount, width, { min = 11, max = 26 } = {}) {
+  const bands = Math.max(1, Math.ceil((weekCount * min) / width))
+  const perBand = Math.ceil(weekCount / bands)
+  return { bands, perBand, step: Math.min(max, Math.floor((width / perBand) * 10) / 10) }
+}
+
+const pad = (n) => String(n).padStart(2, '0')
+
+/** "2026-12" moved by n months. */
+export function shiftMonth(month, n) {
+  const [y, m] = month.split('-').map(Number)
+  const i = y * 12 + (m - 1) + n
+  return `${Math.floor(i / 12)}-${pad((i % 12) + 1)}`
+}
+
+/** Days of a month for a Monday-first calendar; leading blanks are null. */
+export function monthCells(month) {
+  const [y, m] = month.split('-').map(Number)
+  const lead = weekdayOf(`${month}-01`)
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${pad(i + 1)}`)]
+}
+
+/** Full class names, so Tailwind finds them. */
+export const LEVEL_BG = ['bg-level-0', 'bg-level-1', 'bg-level-2', 'bg-level-3', 'bg-level-4']
+
+/** A day of the map in words. */
+export const dayLabel = (day, noted) => `${formatShortDate(day.date)}, hari ke ${day.dayNo}, ${day.achieved} dari ${day.total} tercapai${noted ? ', ada catatan' : ''}`

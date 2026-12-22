@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/shared/lib/session'
@@ -12,6 +12,8 @@ import {
 import { fetchLogs, indexLogs, upsertLog } from './logs'
 import { createLogSaver } from './logSaver'
 import { fetchNotes, upsertNote } from './notes'
+import { clearDraft, draftsOf, keepDraft, withDrafts } from './noteDrafts'
+import { setNoteStatus } from './noteStatus'
 import { dependentLoading } from './queryState'
 import { isPeriodOver } from '@/domain/summary'
 import { dismissSuggestion, ensureSuggestions, fetchSuggestions } from './suggestions'
@@ -42,7 +44,8 @@ export function useActiveMandalart() {
     queryFn: () => fetchActiveMandalart(tz),
     enabled: Boolean(tz),
   })
-  return { ...q, isLoading: dependentLoading(profile, q) }
+  // `waiting`: the request the page is actually waiting for (see useTrouble)
+  return { ...q, isLoading: dependentLoading(profile, q), waiting: profile.data ? q : profile }
 }
 
 export function useMandalart(id) {
@@ -73,8 +76,28 @@ export function useLogs(tree, from, to) {
 
 const savers = new WeakMap()
 const SAVERS = {
-  logs: { upsert: upsertLog, delay: 400 },
-  notes: { upsert: upsertNote, delay: 800 },
+  logs: {
+    upsert: upsertLog,
+    delay: 400,
+    onError: (qc) => {
+      toast.error('Catatan gagal disimpan. Cek koneksi lalu coba lagi.')
+      qc.invalidateQueries({ queryKey: ['logs'] })
+    },
+  },
+  // a note that fails stays on screen and in noteDrafts; it is not replaced by the server's older text
+  notes: {
+    upsert: upsertNote,
+    delay: 1200,
+    onSend: ({ actionId: id, date }) => setNoteStatus(id, date, 'saving'),
+    onSaved: ({ actionId: id, date, patch }, saver) => {
+      clearDraft(id, date, patch.body)
+      if (!saver.hasPending(id, date)) setNoteStatus(id, date, 'saved')
+    },
+    onError: (_, { actionId: id, date }) => {
+      setNoteStatus(id, date, 'error')
+      toast.error('Catatan belum terkirim. Teksnya aman di perangkat ini, nanti dikirim lagi.', { id: 'note-failed' })
+    },
+  },
 }
 
 /** One saver per QueryClient and kind, so pending writes outlive the page that scheduled them. */
@@ -84,11 +107,13 @@ function saverFor(qc, kind) {
   if (!own[kind]) {
     const saver = createLogSaver({
       ...SAVERS[kind],
-      onSaved: () => !saver.hasPending() && qc.invalidateQueries({ queryKey: [kind] }),
-      onError: (e) => {
+      onSaved: (item) => {
+        SAVERS[kind].onSaved?.(item, saver)
+        if (!saver.hasPending()) qc.invalidateQueries({ queryKey: [kind] })
+      },
+      onError: (e, item) => {
         console.error(e)
-        toast.error('Catatan gagal disimpan. Cek koneksi lalu coba lagi.')
-        qc.invalidateQueries({ queryKey: [kind] })
+        SAVERS[kind].onError(qc, item)
       },
     })
     const flush = () => saver.hasPending() && saver.flush()
@@ -123,22 +148,43 @@ export function useUpsertLog(mandalartId) {
 
 /** Daily notes of a mandalart as a Map of date -> text. */
 export function useNotes(mandalartId) {
-  const q = useQuery({ queryKey: ['notes', mandalartId], queryFn: () => fetchNotes(mandalartId), enabled: Boolean(mandalartId) })
+  const q = useQuery({ queryKey: ['notes', mandalartId], queryFn: async () => withDrafts(mandalartId, await fetchNotes(mandalartId)), enabled: Boolean(mandalartId) })
   const byDate = useMemo(() => new Map((q.data ?? []).filter((n) => n.body.trim()).map((n) => [n.date, n.body])), [q.data])
   return { ...q, byDate }
 }
 
-/** Optimistic, debounced note saving; same guarantees as useUpsertLog. */
-export function useUpsertNote(mandalartId) {
+/**
+ * Note saving: `write` keeps the text on this device at once and sends it after a pause in typing,
+ * `send` sends right away. `loadedAt` = when the notes were last loaded. Text that never arrived is sent again on open, on focus and when back online.
+ */
+export function useNoteSaver(mandalartId, loadedAt) {
   const qc = useQueryClient()
   const saver = saverFor(qc, 'notes')
-  useEffect(() => () => { saver.flush() }, [saver])
 
-  return (date, body) => {
-    const key = ['notes', mandalartId]
-    qc.cancelQueries({ queryKey: key })
-    qc.setQueryData(key, (old) => [...(old ?? []).filter((n) => n.date !== date), { date, body }])
-    saver.schedule(mandalartId, date, { body })
+  const resend = useCallback(() => {
+    if (!mandalartId || !navigator.onLine) return
+    draftsOf(mandalartId).forEach((d) => !saver.hasPending(mandalartId, d.date) && saver.schedule(mandalartId, d.date, { body: d.body }))
+  }, [mandalartId, saver])
+
+  useEffect(() => { if (loadedAt) resend() }, [loadedAt, resend])
+  useEffect(() => {
+    window.addEventListener('online', resend)
+    return () => { window.removeEventListener('online', resend); saver.flush() }
+  }, [resend, saver])
+
+  return {
+    write(date, body) {
+      const key = ['notes', mandalartId]
+      keepDraft(mandalartId, date, body)
+      setNoteStatus(mandalartId, date, 'dirty')
+      qc.cancelQueries({ queryKey: key })
+      qc.setQueryData(key, (old) => [...(old ?? []).filter((n) => n.date !== date), { date, body }])
+      saver.schedule(mandalartId, date, { body })
+    },
+    send(date, body) {
+      saver.schedule(mandalartId, date, { body })
+      saver.flush()
+    },
   }
 }
 
@@ -152,7 +198,7 @@ export function useSuggestionSync(tree, logsByAction, suggestionRows, today) {
   const qc = useQueryClient()
   const tz = useTimezone()
   useEffect(() => {
-    if (!tree || tree.status !== 'active' || !suggestionRows || isPeriodOver(tree, today)) return
+    if (!tree || tree.status !== 'active' || !suggestionRows || !logsByAction || isPeriodOver(tree, today)) return
     const t = setTimeout(async () => {
       try {
         if (await ensureSuggestions(tree, logsByAction, suggestionRows, { today, tz })) {

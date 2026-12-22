@@ -1,75 +1,55 @@
-import { Plus } from 'lucide-react'
-import { ActionCell, AspectCell, EmptyActionCell, EmptyAspectCell, GoalCell } from './cells'
-import { RING, blockClass } from './layout'
+import { EmptyCell, HubCell, LeafCell, PotCell } from './cells'
+import { formatPct } from '@/shared/lib/format'
+import { RING } from './layout'
+
+const statusOf = ({ action }) => (action.type === 'milestone' ? (action.completedOn ? 'Selesai' : 'Sekali jadi') : undefined)
+
+/** What a screen reader says for an action cell. */
+const cellLabel = (c) => [c.action.title, statusOf(c) ?? `konsistensi ${formatPct(c.pct)}`, c.doneToday && 'hari ini sudah', c.hasSuggestion && 'ada saran target'].filter(Boolean).join(', ')
+
+/** The goal with its aspects around it. */
+export function CoreCells({ model, selected, onAspect, onAddAspect, readOnly, pot }) {
+  return RING.map((slot, k) => {
+    if (slot === -1) return <PotCell key="pot" goal={model.goal.title} {...pot} />
+    const a = model.aspects[slot]
+    return a.title
+      ? <LeafCell key={slot} k={k} title={a.title} pct={a.pct} label={`${a.title}, konsistensi ${formatPct(a.pct)}`} selected={selected === slot} onClick={() => onAspect?.(a, k)} />
+      : <EmptyCell key={slot} label="Tambah aspek" onClick={readOnly ? undefined : () => onAddAspect(slot)} />
+  })
+}
+
+/** An aspect with its actions around it. `quiet` keeps the add buttons for the block in use. */
+export function AspectCells({ aspect, selectedAction, onAspect, onAction, onAddAction, readOnly, quiet }) {
+  return RING.map((slot, k) => {
+    if (slot === -1) return <HubCell key="hub" title={aspect.title} pct={aspect.pct} onClick={onAspect && (() => onAspect(aspect))} />
+    const c = aspect.actions[slot]
+    return c.action
+      ? <LeafCell key={slot} k={k} title={c.action.title} pct={c.action.type === 'milestone' ? (c.action.completedOn ? 1 : 0) : c.pct} status={statusOf(c)} label={cellLabel(c)} doneToday={c.doneToday}
+          suggestion={c.suggestionKind} selected={selectedAction === c.action.id} onClick={() => onAction(c, aspect)} />
+      : <EmptyCell key={slot} label={`Tambah aksi di ${aspect.title}`} quiet={quiet} onClick={readOnly ? undefined : () => onAddAction(aspect, slot)} />
+  })
+}
 
 /**
- * Full 9x9 grid (tablet/desktop). Handlers: onAction(cell), onAspect(aspect), onAddAction(aspect, slot), onAddAspect(slot).
+ * The full 9x9 for wide screens.
+ * Handlers: onAction(cell, aspect), onAspect(aspect), onAddAction(aspect, slot), onAddAspect(slot).
  */
-export function MandalartGrid({ model, onAction, onAspect, onAddAction, onAddAspect, readOnly }) {
+export function MandalartGrid({ model, selected, selectedAction, pot, readOnly, onAction, onAspect, onAddAction, onAddAspect }) {
   return (
-    <div className="grid grid-cols-3 gap-2 lg:gap-2.5" role="group" aria-label="Grid Mandalart">
-      {RING.map((slot, block) =>
-        slot === -1
-          ? <CoreBlock key="core" model={model} onAspect={onAspect} onAddAspect={onAddAspect} readOnly={readOnly} block={block} />
-          : <AspectBlock key={slot} aspect={model.aspects[slot]} onAction={onAction} onAspect={onAspect}
-              onAddAction={onAddAction} onAddAspect={onAddAspect} readOnly={readOnly} block={block} />,
-      )}
-    </div>
-  )
-}
-
-function Block({ children, label, empty, core }) {
-  return (
-    <div role="group" aria-label={label}
-      className={empty
-        ? 'grid aspect-square place-items-center rounded-[var(--radius-panel)] border-[1.5px] border-dashed border-rule-strong'
-        : blockClass(core ? 'core' : 'aspect')}>
-      {children}
-    </div>
-  )
-}
-
-function CoreBlock({ model, onAspect, onAddAspect, readOnly, block }) {
-  return (
-    <Block label="Tujuan dan aspek" core>
-      {RING.map((slot, k) => {
-        const i = block * 9 + k
-        if (slot === -1) return <GoalCell key="g" title={model.goal.title} i={i} />
-        const a = model.aspects[slot]
-        if (!a.title) return readOnly ? <div key={slot} className="aspect-square rounded-[var(--radius-cell)] bg-[var(--cell-empty)]" /> : <EmptyAspectCell key={slot} i={i} onClick={() => onAddAspect(slot)} />
-        return <AspectCell key={slot} title={a.title} pct={a.pct} hue={slot} i={i} onClick={() => onAspect(a)} />
-      })}
-    </Block>
-  )
-}
-
-function AspectBlock({ aspect, onAction, onAspect, onAddAction, onAddAspect, readOnly, block }) {
-  if (!aspect.title) {
-    return (
-      <Block label={`Aspek ${aspect.slot + 1} kosong`} empty>
-        {!readOnly && (
-          <button type="button" onClick={() => onAddAspect(aspect.slot)}
-            className="pressable flex flex-col items-center gap-2 px-4 py-3 text-muted transition-[color] duration-150 hover:text-ink">
-            <span className="numeral text-[2.75rem] text-rule-strong">{String(aspect.slot + 1).padStart(2, '0')}</span>
-            <span className="flex items-center gap-1 text-sm font-semibold"><Plus className="size-3.5" aria-hidden />Tambah aspek</span>
-          </button>
-        )}
-      </Block>
-    )
-  }
-  return (
-    <Block label={`Aspek ${aspect.title}`}>
-      {RING.map((s, k) => {
-        const i = block * 9 + k
-        if (s === -1) return <AspectCell key="c" title={aspect.title} pct={aspect.pct} hue={aspect.slot} i={i} onClick={() => onAspect(aspect)} />
-        const cell = aspect.actions[s]
-        if (!cell.action) {
-          return readOnly
-            ? <div key={s} className="aspect-square rounded-[var(--radius-cell)] bg-[var(--cell-empty)]" />
-            : <EmptyActionCell key={s} i={i} onClick={() => onAddAction(aspect, s)} />
+    <div className="grid81" role="group" aria-label="Grid Mandalart">
+      {RING.map((slot) => {
+        if (slot === -1) {
+          return <div key="core" className="rosette" role="group" aria-label="Tujuan dan aspek"><CoreCells {...{ model, selected, onAspect, onAddAspect, readOnly, pot }} /></div>
         }
-        return <ActionCell key={s} cell={cell} i={i} onClick={() => onAction(cell)} />
+        const aspect = model.aspects[slot]
+        if (!aspect.title) return <div key={slot} className="rosette" aria-hidden>{RING.map((s) => <EmptyCell key={s} />)}</div>
+        const on = selected === slot
+        return (
+          <div key={slot} className="rosette" role="group" aria-label={`Aspek ${aspect.title}`} data-on={on || undefined}>
+            <AspectCells {...{ aspect, selectedAction, onAspect, onAction, onAddAction, readOnly }} quiet={!on} />
+          </div>
+        )
       })}
-    </Block>
+    </div>
   )
 }

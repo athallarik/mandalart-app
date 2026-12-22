@@ -1,7 +1,10 @@
+import { dropDrafts } from './noteDrafts'
 import supabase from '@/shared/lib/supabase'
 
 export async function fetchProfile() {
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user }, error: failed } = await supabase.auth.getUser()
+  // no connection is not the same as no account
+  if (failed?.name === 'AuthRetryableFetchError') throw failed
   if (!user) return null
   const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
   if (error) throw error
@@ -27,5 +30,6 @@ export async function updateProfile(id, { displayName, timezone, reminderTime })
 export async function deleteAccount() {
   const { error } = await supabase.rpc('delete_account')
   if (error) throw error
+  dropDrafts()
   await supabase.auth.signOut()
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MESSAGES, biggest, crossedMilestone, diffMoments, fill, leavesFor, pickMessage, snapshot } from './moments'
+import { MESSAGES, MOMENTS, biggest, diffMoments, fill, pickMessage, snapshot } from './moments'
 
 const groups = [
   { id: 'g1', title: 'Kesehatan', actions: [{ id: 'a' }, { id: 'b' }] },
@@ -47,29 +47,14 @@ describe('diffMoments', () => {
   })
 })
 
-describe('streak helpers', () => {
-  it('finds the milestone just crossed', () => {
-    expect(crossedMilestone(2, 3)).toBe(3)
-    expect(crossedMilestone(6, 7)).toBe(7)
-    expect(crossedMilestone(7, 8)).toBeNull()
-    expect(crossedMilestone(5, 5)).toBeNull()
-  })
-  it('grows one leaf per milestone, between 1 and 4', () => {
-    expect(leavesFor(0)).toBe(1)
-    expect(leavesFor(3)).toBe(2)
-    expect(leavesFor(7)).toBe(3)
-    expect(leavesFor(14)).toBe(4)
-    expect(leavesFor(100)).toBe(4)
-  })
-})
-
 describe('messages', () => {
   it('never repeats the last line', () => {
     const last = MESSAGES.action[0]
     for (let i = 0; i < 20; i++) expect(pickMessage('action', () => i / 20, last)).not.toBe(last)
   })
-  it('has at least five lines for every moment', () => {
-    for (const pool of Object.values(MESSAGES)) expect(pool.length).toBeGreaterThanOrEqual(5)
+  it('has a line for every moment, short enough for the phone bar', () => {
+    for (const kind of Object.keys(MOMENTS)) expect(MESSAGES[kind].length).toBeGreaterThanOrEqual(3)
+    for (const line of Object.values(MESSAGES).flat()) expect(line.length).toBeLessThanOrEqual(48)
   })
   it('fills placeholders', () => {
     expect(fill('{n} hari, {aspect}', { n: 7, aspect: 'Kesehatan' })).toBe('7 hari, Kesehatan')

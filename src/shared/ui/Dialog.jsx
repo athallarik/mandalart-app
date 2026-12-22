@@ -2,8 +2,8 @@ import * as RD from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/shared/lib/cn'
 
-/** Centered dialog on desktop; bottom sheet on phones unless sheetOnMobile is false. */
-export function Dialog({ open, onOpenChange, title, description, children, footer, sheetOnMobile = true }) {
+/** Centered dialog on desktop; bottom sheet on phones unless sheetOnMobile is false. `above` stands on its top edge. */
+export function Dialog({ open, onOpenChange, title, description, children, footer, sheetOnMobile = true, above }) {
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
@@ -26,6 +26,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
           {footer && <div className="flex justify-end gap-2 border-t border-rule px-5 py-3">{footer}</div>}
+          {above && <div className="dialog-above absolute bottom-full left-6">{above}</div>}
         </RD.Content>
       </RD.Portal>
     </RD.Root>

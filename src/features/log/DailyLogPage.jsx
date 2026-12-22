@@ -1,35 +1,51 @@
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
-import { ArrowRight, ChevronLeft, ChevronRight, Lock } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { isPeriodOver } from '@/domain/summary'
-import { addDays, daysBetween, minDate } from '@/domain/dates'
+import { addDays, minDate } from '@/domain/dates'
 import { overloadLogsFrom } from '@/domain/overload'
-import { dailyTally, rowsForDate, tallyOf, weekProgress } from '@/domain/sheet'
-import { formatDate, formatShortDate, formatWeekday } from '@/shared/lib/format'
-import { cn } from '@/shared/lib/cn'
+import { rowsForDate, weekProgress } from '@/domain/sheet'
+import { upcomingSheets } from '@/domain/upcoming'
+import { dateParts } from '@/shared/lib/format'
+import { useBox } from '@/shared/lib/useBox'
+import { useMediaQuery } from '@/shared/lib/useMediaQuery'
 import { Page } from '@/shared/ui/Page'
-import { Button } from '@/shared/ui/Button'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import {
-  useActiveMandalart, useLogs, useNotes, useProfile, useSuggestions, useSuggestionSync, useToday, useUpsertLog, useUpsertNote,
+  useActiveMandalart, useLogs, useNotes, useProfile, useSuggestions, useSuggestionSync, useToday, useUpsertLog, useNoteSaver,
 } from '@/data/hooks'
+import { useNoteStatus } from '@/data/noteStatus'
+import { useTrouble } from '@/data/useTrouble'
+import { AccountMenu } from '@/app/AccountMenu'
+import { Character } from '@/features/characters/Character'
+import { calendarLines } from '@/features/characters/lines'
+import { useAnswer } from '@/features/characters/useAnswer'
 import { growthOf } from '@/features/mascot/growth'
-import { useLogCelebrations } from '@/features/mascot/useLogCelebrations'
-import { TunasCard } from '@/features/mascot/TunasCard'
+import { useMascot } from '@/features/mascot/mascotContext'
+import { TunasPot } from '@/features/mascot/TunasPot'
 import { ReminderNudge } from '@/features/reminder/ReminderNudge'
-import { LogRow } from './LogRow'
-import { NoteCard } from './NoteCard'
-import { HeatLegend, PeriodHeatmap } from './PeriodHeatmap'
-import { editableDates, isEditable, isOpenable } from './logModel'
+import { NoteField } from './NoteField'
+import { PeriodMap } from './PeriodMap'
+import { PeriodSheet } from './PeriodSheet'
+import { RestDay, SheetTrouble } from './SheetPause'
+import { SheetRow } from './SheetRow'
+import { Stem } from './Stem'
+import { TunasLine } from './TunasLine'
+import { isEditable, isOpenable, sheetScale, splitSides } from './logModel'
 import { dayNumber, periodDays } from './periodModel'
-
-const pad = (n) => String(n).padStart(2, '0')
-const WORDS = ['Nol', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh']
-const ago = (n) => (n === 0 ? 'hari ini' : n === 1 ? 'kemarin' : `${n} hari lalu`)
+import { useSheetMascot } from './useSheetMascot'
+import './sheet.css'
 
 export default function DailyLogPage() {
   const today = useToday()
-  const { data: tree, isLoading } = useActiveMandalart()
+  const wide = useMediaQuery('(min-width: 900px)')
+  // large screens: the calendar moves into a panel beside the plant
+  const panel = useMediaQuery('(min-width: 1200px)')
+  const [stage, stageBox] = useBox()
+  const qc = useQueryClient()
+  const { data: tree, isLoading, waiting } = useActiveMandalart()
+  const cut = useTrouble(waiting)
   const { data: profile } = useProfile()
   // the open day lives in the URL, so Back from an action returns to the same sheet
   const [params, setParams] = useSearchParams()
@@ -40,27 +56,58 @@ export default function DailyLogPage() {
   const readOnly = !isEditable(date, today, start)
   // the last few weeks: the editable days, this week's quotas, and what target suggestions need
   const logs = useLogs(tree, overloadLogsFrom(today), today)
-  // the whole period so far: the map, streaks and Tunas' growth
+  // the whole period so far: the map and the streak
   const history = useLogs(tree, start, tree ? minDate(today, tree.periodEnd) : null)
   const suggestions = useSuggestions(tree)
   useSuggestionSync(tree, logs.data ? logs.byAction : null, suggestions.data, today)
   const save = useUpsertLog(tree?.id)
   const notes = useNotes(tree?.id)
-  const saveNote = useUpsertNote(tree?.id)
+  const noteSaver = useNoteSaver(tree?.id, notes.dataUpdatedAt)
+  const noteStatus = useNoteStatus(tree?.id, date)
   // older sheets come from the full history
   const source = readOnly ? history : logs
 
   const groups = useMemo(() => (tree ? rowsForDate(tree, date) : []), [tree, date])
+  const sides = useMemo(() => (wide ? splitSides(groups) : [groups, []]), [wide, groups])
   const growth = useMemo(() => growthOf(tree, history.data, today), [tree, history.data, today])
   const days = useMemo(() => (tree ? periodDays(tree, history.byAction, today) : []), [tree, history.byAction, today])
-  useLogCelebrations({ tree, groups, logsByAction: source.byAction, date, today, growth, ready: Boolean(logs.data && history.data) && !readOnly })
+  const tunas = useSheetMascot({ tree, groups, logsByAction: source.byAction, date, today, growth, readOnly, ready: Boolean(logs.data && history.data) })
+  // null: closed; otherwise the line the calendar opens with
+  const [map, setMap] = useState(null)
+  const trouble = useTrouble(source)
+  const { moment } = useMascot()
+  const { day, weekday, month, year } = dateParts(date)
+  const past = days.filter((d) => !d.future)
+  const filled = past.filter((d) => d.achieved > 0).length
+  const full = past.filter((d) => d.level === 4).length
+  const dayNo = start ? dayNumber(start, date) : 0
+  const left = days.length - past.length
+  const lines = calendarLines({
+    dayNo, left, filled, full, end: tree ? longDay(tree.periodEnd) : '', isToday: date === today, date: `${day} ${month}`,
+    achieved: tunas.tally.achieved, total: tunas.tally.total,
+  })
+  const answer = useAnswer('kal', lines)
+  const resting = !trouble && Boolean(source.data) && groups.length === 0 && tunas.hasActions
+  const ahead = useMemo(() => (resting && date === today ? upcomingSheets(tree, today, 2) : []), [resting, tree, date, today])
+  const content = useDaySlide(date)
 
+  if (cut) {
+    return (
+      <main className="catat catat-cut">
+        <header className="catat-top">
+          <p className="numeral catat-date" aria-hidden>{day}</p>
+          <h1 className="min-w-0 flex-1 pl-1 font-normal leading-tight"><span className="sr-only">Catat, {day} </span><span className="block text-[1.125rem] font-bold">{weekday}</span><span className="block text-[0.9375rem]">{month}</span></h1>
+        </header>
+        <div className="catat-stage"><Stem ratio={0} /><div className="catat-scroll"><div className="catat-content"><SheetTrouble trouble={cut} onRetry={() => qc.refetchQueries({ type: 'active' })} /></div></div></div>
+      </main>
+    )
+  }
   if (isLoading) return <Page title="Catat"><Skeleton className="h-96" /></Page>
   if (!tree) return <Navigate to="/buat" replace />
 
   if (isPeriodOver(tree, today)) {
     return (
-      <Page title="Catat" subtitle="Lembar harian" width="max-w-2xl">
+      <Page title="Catat" width="max-w-2xl">
         <div className="card p-5">
           <p className="font-bold">Periode sudah selesai</p>
           <p className="mt-1 text-muted">Mandalart ini berakhir dan tidak bisa dicatat lagi. Lihat ringkasannya lalu mulai periode baru.</p>
@@ -70,182 +117,171 @@ export default function DailyLogPage() {
     )
   }
 
-  const editable = editableDates(today, start)
-  const hasActions = tree.aspects.some((a) => a.actions.some(Boolean))
-  const tally = dailyTally(tree, source.byAction, date)
-  const todayTally = date === today ? tally : dailyTally(tree, logs.byAction, today)
+  const stats = `${filled} hari mencatat, ${full} lembar penuh, sisa ${left} hari.`
+  const openMap = (e) => setMap(e?.line ?? lines[0])
+  const talking = moment?.who === 'kal'
+  // on a day off or without a connection the cactus takes over and the date is just a date
+  const calendar = !resting && !trouble
+  const kal = {
+    who: 'kal', date, paper: 'var(--paper)',
+    face: talking || (tunas.state === 'full' && date === today) ? 'senang' : readOnly ? 'penasaran' : 'senyum',
+  }
+  const dayButtons = (
+    <>
+      <IconButton label="Hari sebelumnya" icon={ChevronLeft} disabled={date <= start} onClick={() => setPicked(addDays(date, -1))} />
+      <IconButton label="Hari berikutnya" icon={ChevronRight} disabled={date >= today} onClick={() => setPicked(addDays(date, 1))} />
+      <IconButton label="Buka peta periode" icon={CalendarDays} onClick={openMap} />
+    </>
+  )
+  const note = <NoteField key={`${date}:${Boolean(notes.data)}`} short={wide} card={panel} value={notes.byDate.get(date) ?? ''} readOnly={readOnly} loading={!notes.data} status={noteStatus}
+    onChange={(body) => noteSaver.write(date, body)} onSave={(body) => noteSaver.send(date, body)} />
+  const nudge = <ReminderNudge time={profile?.reminderTime ?? '21:00'} />
+  const backToToday = date !== today && (
+    <button type="button" className="pressable inline-flex h-11 items-center font-bold underline underline-offset-4" onClick={() => setPicked(null)}>Kembali ke hari ini</button>
+  )
+  const heading = (
+    <>
+      <h1 className="catat-weekday"><span className="sr-only">Catat, {day} </span>{weekday}</h1>
+      <p aria-live="polite">{talking ? moment.text : `${month} ${year}`}</p>
+      <div className="-ml-3 mt-1.5 flex">{dayButtons}</div>
+    </>
+  )
+  const periodMap = <PeriodMap fit={panel} days={days} start={start} end={tree.periodEnd} selected={date} noted={notes.byDate} onSelect={setPicked} />
+  let n = 0
 
   return (
-    <Page title="Catat" subtitle="Lembar harian" width="max-w-[85rem]">
-      <PeriodCard tree={tree} today={today} days={days} date={date} editable={editable} noted={notes.byDate} onSelect={setPicked} />
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-4">
-          <ReminderNudge time={profile?.reminderTime ?? '21:00'} />
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button variant="secondary" size="icon" aria-label="Hari sebelumnya" disabled={date <= start} onClick={() => setPicked(addDays(date, -1))}>
-              <ChevronLeft className="size-5" aria-hidden />
-            </Button>
-            <div className="min-w-0 flex-1" aria-live="polite">
-              <p className="label text-muted">Hari ke {dayNumber(start, date)} · {ago(daysBetween(date, today))}</p>
-              <h2 className="mt-0.5 text-[1.375rem] font-bold capitalize tracking-[-0.01em]">{formatWeekday(date)}</h2>
+    <main className="catat">
+      {panel ? (
+        <div className="catat-panel">
+          {calendar ? (
+            <div className="catat-kepala">
+              <Character {...kal} className="catat-kal" label={`Kalender, ${day} ${month}. Ketuk untuk lihat periode`} onPoke={answer} />
+              <div className="flex min-w-0 flex-1 flex-col pb-2.5">
+                <h1 className="sr-only">Catat, {weekday} {day} {month} {year}</h1>
+                <TunasLine who="kal" className="catat-kata">{`Hari ke-${dayNo} dari ${days.length}.`}</TunasLine>
+                <div className="-ml-3 mt-2 flex">{dayButtons}</div>
+              </div>
             </div>
-            <Button variant="secondary" size="icon" aria-label="Hari berikutnya" disabled={date === today} onClick={() => setPicked(addDays(date, 1))}>
-              <ChevronRight className="size-5" aria-hidden />
-            </Button>
-            {date !== today && <Button variant="secondary" onClick={() => setPicked(null)}>Kembali ke hari ini</Button>}
+          ) : (
+            <div className="catat-kepala catat-kepala-polos">
+              <p className="numeral catat-date" aria-hidden>{day}</p>
+              <div className="min-w-0">{heading}</div>
+            </div>
+          )}
+          {backToToday}
+          {periodMap}
+          {history.data && <p className="text-muted">{calendar ? '' : `Hari ke-${dayNo} dari ${days.length}. `}{stats}</p>}
+          {nudge}
+          {note}
+        </div>
+      ) : wide ? (
+        <div className="catat-map">
+          {calendar ? <Character {...kal} className="catat-kal" label={`Kalender, ${day} ${month}. Ketuk untuk lihat periode`} onPoke={answer} />
+            : <p className="numeral catat-date" aria-hidden>{day}</p>}
+          <div className="w-[9.5rem] flex-none">{heading}</div>
+          {periodMap}
+        </div>
+      ) : (
+        <header className="catat-top">
+          {calendar ? (
+            <Character {...kal} size="small" className="catat-kal" style={{ visibility: map ? 'hidden' : undefined }} label={`Kalender, tanggal ${day}. Buka peta periode`} onPoke={(e) => openMap({ line: answer(e) })} />
+          ) : <p className="numeral catat-date" aria-hidden>{day}</p>}
+          <h1 className="min-w-0 flex-1 pl-1 font-normal leading-tight">
+            <span className="sr-only">Catat, {day} </span>
+            <span className="block text-[1.125rem] font-bold">{weekday}</span>
+            <span className="block text-[0.9375rem]">{month}</span>
+          </h1>
+          {dayButtons}
+          <span className="md:hidden"><AccountMenu /></span>
+        </header>
+      )}
+
+      <div className="catat-stage" style={{ '--plant': panel && groups.length ? sheetScale(sides, stageBox) : 1 }}>
+        <Stem ratio={tunas.ratio} full={tunas.state === 'full'} />
+        <div className="catat-scroll" key={date} ref={stage}>
+          <div ref={content} className="catat-content">
+            {!panel && backToToday && <div className="catat-indent lg:text-center">{backToToday}</div>}
+            {trouble ? (
+              <SheetTrouble trouble={trouble} onRetry={() => source.refetch()} />
+            ) : !source.data ? <div className="catat-indent py-6"><Skeleton className="h-72" /></div> : groups.length === 0 ? (
+              tunas.hasActions ? <RestDay isToday={date === today} today={today} ahead={ahead} /> : <EmptySheet />
+            ) : (
+              <div className="catat-sides">
+                {sides.map((side, s) => (
+                  <div key={s} className="catat-side" data-left={s === 0 || undefined}>
+                    {side.map((g) => {
+                      const { achieved, total } = tunas.aspects.find((a) => a.id === g.id)
+                      const id = `g-${g.id}${g.continued ? '-2' : ''}`
+                      return (
+                        <section key={g.id} aria-labelledby={id} style={{ '--rows': g.actions.length }}>
+                          <div className="catat-head">
+                            <h2 id={id}>{g.title}{g.continued && ', lanjutan'}</h2>
+                            {total > 0 && !g.continued && <span className="tabular">{achieved} dari {total}</span>}
+                          </div>
+                          <ul>
+                            {g.actions.map((a) => (
+                              <SheetRow key={a.id} action={a} side={n++ % 2 ? 'l' : 'r'} date={date} readOnly={readOnly} onLog={save}
+                                log={source.byAction.get(a.id)?.get(date)} week={weekProgress(a, source.byAction.get(a.id), date)} />
+                            ))}
+                          </ul>
+                        </section>
+                      )
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="catat-indent flex flex-col gap-5 pt-6 empty:hidden">
+              {!panel && nudge}
+              {!wide && note}
+            </div>
           </div>
-
-          {readOnly && (
-            <p className="flex items-center gap-2.5 rounded-[var(--radius-panel)] bg-sunk px-4 py-3 text-sm">
-              <Lock className="size-4 shrink-0 text-muted" strokeWidth={2} aria-hidden />
-              <span><span className="font-bold">Hanya lihat.</span> <span className="text-muted">Lembar terkunci setelah 7 hari.</span></span>
-            </p>
-          )}
-
-          {source.isError ? (
-            <p className="card p-6 text-center text-muted">Gagal memuat lembar ini. <button type="button" className="font-semibold text-kon underline underline-offset-4" onClick={() => source.refetch()}>Coba lagi</button></p>
-          ) : !source.data ? <Skeleton className="h-72" /> : groups.length === 0 ? (
-            <p className="card p-6 text-center text-muted">{hasActions ? 'Nggak ada aksi yang dijadwalkan di hari ini.' : 'Belum ada aksi untuk dicatat. Tambahkan aksi dari grid Mandalart.'}</p>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {groups.map((g) => {
-                const { achieved, total } = tallyOf(g.actions, source.byAction, date)
-                const full = total > 0 && achieved === total
-                return (
-                  <section key={g.id} aria-labelledby={`g-${g.id}`} className="card p-2 md:p-3">
-                    <h3 id={`g-${g.id}`} className="flex items-center gap-2.5 px-2 pb-1.5 pt-1.5">
-                      <span className="numeral text-[1.375rem] text-kon" aria-hidden>{pad(g.slot + 1)}</span>
-                      <span className="min-w-0 flex-1 truncate text-[1.0625rem] font-bold">{g.title}</span>
-                      <span className={cn('numeral text-[1.125rem]', full ? 'text-done' : 'text-muted')}>{total > 0 && `${achieved}/${total}`}</span>
-                    </h3>
-                    <ul className="flex flex-col gap-1">
-                      {g.actions.map((a) => (
-                        <LogRow key={a.id} hue={g.slot} action={a} log={source.byAction.get(a.id)?.get(date)} week={weekProgress(a, source.byAction.get(a.id), date)}
-                          date={date} today={today} onLog={save} readOnly={readOnly} />
-                      ))}
-                    </ul>
-                  </section>
-                )
-              })}
-            </div>
-          )}
-          <NoteCard key={`${date}:${Boolean(notes.data)}`} value={notes.byDate.get(date) ?? ''} readOnly={readOnly} loading={!notes.data} onChange={(body) => saveNote(date, body)} />
-          <div className="h-20 lg:hidden" aria-hidden />
         </div>
-        <aside className="hidden flex-col gap-4 lg:sticky lg:top-24 lg:flex lg:self-start">
-          <SheetCard tally={tally} date={date} today={today} todayTally={todayTally} streak={growth.streak} onToday={() => setPicked(null)} />
-          <TunasCard growth={growth} />
-          <p className="card px-5 py-4 text-sm text-muted">Tersimpan otomatis tiap kali kamu mengubah angka. Lembar bisa diubah sampai 6 hari ke belakang, setelah itu hanya bisa dilihat.</p>
-        </aside>
       </div>
-      <TallyBar tally={tally} date={date} today={today} />
-    </Page>
+
+      <div className="catat-bar">
+        <TunasPot className="catat-pot" face={tunas.face} onPoke={tunas.poke} label={tunas.label} />
+        <div className="catat-say flex min-w-0 items-center gap-3.5">
+          {tunas.tally.total > 0 && <p className="numeral catat-count" aria-hidden>{tunas.tally.achieved}<span className="font-semibold text-muted">/{tunas.tally.total}</span></p>}
+          {!panel && <TunasLine>{tunas.line}</TunasLine>}
+        </div>
+        {panel ? <TunasLine className="catat-note">{tunas.line}</TunasLine> : wide && <div className="catat-note">{note}</div>}
+      </div>
+
+      {map && <PeriodSheet line={map} lines={lines} days={days} start={start} end={tree.periodEnd} today={today} selected={date} noted={notes.byDate} stats={stats}
+        onSelect={(d) => { setPicked(d); setMap(null) }} onClose={() => setMap(null)} />}
+    </main>
   )
 }
 
-function PeriodCard({ tree, today, days, date, editable, noted, onSelect }) {
-  const total = days.length
-  const dayNo = dayNumber(tree.periodStart, today)
-  const past = days.filter((d) => !d.future)
-  const logged = past.filter((d) => d.achieved > 0).length
-  const full = past.filter((d) => d.level === 4).length
-  return (
-    <section className="card flex flex-col gap-4 p-5 md:px-6" aria-label="Peta periode">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="label text-muted">Periode · {formatDate(tree.periodStart)} – {formatDate(tree.periodEnd)}</p>
-          <p className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-semibold">Hari ke</span>
-            <span className="numeral text-[2.25rem] text-kon">{dayNo}</span>
-            <span className="numeral text-[1.25rem] text-rule-strong">/ {total}</span>
-          </p>
-        </div>
-        <dl className="flex flex-wrap gap-x-6 gap-y-2 sm:text-right">
-          <Stat label="Hari mencatat" value={logged} />
-          <Stat label="Lembar penuh" value={full} tone="text-done-strong" />
-          <Stat label="Sisa" value={Math.max(0, total - dayNo)} />
-        </dl>
-      </div>
-      <PeriodHeatmap days={days} start={tree.periodStart} end={tree.periodEnd} today={today} selected={date}
-        editable={new Set(editable)} noted={noted} onSelect={onSelect} />
-      <HeatLegend />
-    </section>
-  )
+function IconButton({ label, icon: Icon, ...props }) {
+  return <button type="button" aria-label={label} className="pressable grid size-11 flex-none place-items-center rounded-full disabled:opacity-35" {...props}><Icon className="size-[1.375rem]" aria-hidden /></button>
 }
 
-function Stat({ label, value, tone }) {
+/** No actions at all yet. */
+function EmptySheet() {
   return (
-    <div>
-      <dt className="label text-muted">{label}</dt>
-      <dd className={cn('numeral mt-1 text-[1.75rem]', tone)}>{value}</dd>
+    <div className="catat-indent py-12 lg:text-center">
+      <p className="text-[1.25rem] font-bold">Belum ada aksi hari ini</p>
+      <p className="mb-4 mt-1">Tambah satu aksi kecil dulu dari Grid.</p>
+      <Link to="/grid" className="pressable inline-flex h-11 items-center rounded-full bg-kon px-5 font-bold text-on-kon">Buka Grid</Link>
     </div>
   )
 }
 
-/** The open day's sheet: a wall-calendar page with the tally. */
-function SheetCard({ tally, date, today, todayTally, streak, onToday }) {
-  const left = tally.total - tally.achieved
-  const all = tally.total > 0 && left === 0
-  const isToday = date === today
-  return (
-    <section className="card overflow-hidden" aria-label="Lembar yang dibuka" role="status" aria-live="polite">
-      <div className={cn('sheet-head', isToday && '!bg-kon !text-white')}>Lembar {formatShortDate(date)}</div>
-      <div className="p-5">
-        <p className="flex items-baseline gap-1.5">
-          <span className="numeral text-[4.5rem] text-done">{tally.achieved}</span>
-          <span className="numeral text-[1.875rem] text-rule-strong">/ {tally.total}</span>
-        </p>
-        <p className="mt-1 text-muted">
-          {tally.total === 0 ? (isToday ? 'Nggak ada yang wajib hari ini.' : 'Nggak ada yang wajib di hari itu.')
-            : all ? 'Lembar penuh. Mantap.'
-              : isToday ? `aksi tercapai. ${left <= 10 ? WORDS[left] : left} lagi, lembar selesai.` : 'aksi tercapai di hari itu.'}
-        </p>
-        <Segments tally={tally} className="mt-4" />
-        <div className="mt-4 flex justify-between border-t border-dashed border-rule pt-3.5">
-          {isToday ? (
-            <><span className="text-muted">Beruntun</span><span className="font-bold text-kon">{streak} hari</span></>
-          ) : (
-            <>
-              <span className="text-muted">Hari ini</span>
-              <button type="button" onClick={onToday} className="inline-flex items-center gap-1 font-bold text-kon hover:text-ink">
-                {todayTally.achieved} / {todayTally.total}<ArrowRight className="size-4" aria-hidden />
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </section>
-  )
-}
+const longDay = (iso) => `${dateParts(iso).day} ${dateParts(iso).month}`
 
-function Segments({ tally, className }) {
-  const n = Math.min(tally.total, 32)
-  if (!n) return null
-  const filled = Math.round((tally.achieved / tally.total) * n)
-  return (
-    <div className={cn('flex gap-1', className)} aria-hidden>
-      {Array.from({ length: n }, (_, i) => (
-        <span key={i} className={cn('h-2.5 flex-1 rounded-full transition-[background-color] duration-300', i < filled ? 'bg-done' : 'bg-rule')} />
-      ))}
-    </div>
-  )
-}
-
-/** Phones and tablets: a compact tally pinned above the tab bar. */
-function TallyBar({ tally, date, today }) {
-  const all = tally.total > 0 && tally.achieved === tally.total
-  return (
-    <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4 lg:hidden">
-      <div className="mx-auto max-w-2xl px-4">
-        <div className="card flex items-center gap-3 px-4 py-3 shadow-[var(--shadow-float)]">
-          <span className="tabular text-[0.9375rem]">
-            {date !== today && <span className="mr-1.5 text-muted">{formatShortDate(date)}:</span>}
-            {all ? <span className="font-bold text-done">Lembar penuh</span> : <><span className="numeral text-[1.25rem] text-done">{tally.achieved}</span><span className="text-muted"> / {tally.total} tercapai</span></>}
-          </span>
-          <Segments tally={tally} className="ml-auto w-32" />
-        </div>
-      </div>
-    </div>
-  )
+/** Slide the sheet in from the side of the day that was picked. */
+function useDaySlide(date) {
+  const { strength } = useMascot()
+  const el = useRef(null)
+  const last = useRef(date)
+  useEffect(() => {
+    const from = last.current
+    last.current = date
+    if (from === date || !strength()) return
+    el.current?.animate?.([{ transform: `translateX(${(date > from ? 26 : -26) * strength()}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }],
+      { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+  }, [date, strength])
+  return useCallback((node) => { el.current = node }, [])
 }

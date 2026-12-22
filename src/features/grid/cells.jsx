@@ -1,86 +1,59 @@
-import { Plus, TrendingDown, TrendingUp } from 'lucide-react'
+import { Check, Plus, TrendingDown, TrendingUp } from 'lucide-react'
 import { cn } from '@/shared/lib/cn'
-import { Hanko } from './Hanko'
+import { formatPct } from '@/shared/lib/format'
+import { leafScale } from '@/shared/ui/leafShape'
+import { TunasPot } from '@/features/mascot/TunasPot'
+import './grid.css'
 
-const pctLabel = (pct) => (pct == null ? 'belum ada data' : `konsistensi ${Math.round(pct * 100)}%`)
-const pad = (n) => String(n).padStart(2, '0')
+const PETAL = 'M3 0C12-13 30-13 43 0C30 13 12 13 3 0Z'
+const tone = (pct) => (pct >= 0.8 ? 'var(--done-strong)' : pct >= 0.5 ? 'var(--done)' : 'var(--level-3)')
 
-const base = 'pressable cell-in relative flex aspect-square w-full flex-col overflow-hidden rounded-[var(--radius-cell)] text-left transition-[transform,background-color,outline-color] duration-150'
-const hover = 'outline outline-2 -outline-offset-2 outline-transparent [@media(hover:hover)]:hover:outline-[var(--kon)] focus-visible:outline-[var(--kon)]'
-const stagger = (i) => ({ '--i': i })
-
-export function GoalCell({ title, compact, i = 0 }) {
-  return (
-    <div className={cn(base, 'justify-between bg-[var(--goal-bg)] p-2 text-[var(--goal-ink)] md:p-2.5')} style={stagger(i)}>
-      <span className="label text-[0.625rem] text-white/80">Tujuan</span>
-      <span className={cn('font-bold leading-tight text-balance', compact ? 'line-clamp-4 text-[0.9375rem]' : 'line-clamp-3 text-[0.6875rem] xl:text-[0.8125rem]')}>{title}</span>
-    </div>
-  )
+/** Where a cell sits in its 3x3 block (0..8, row by row); leaves point away from the middle. */
+const place = (k) => {
+  const row = Math.floor(k / 3)
+  const col = k % 3
+  return { row, col, angle: (Math.atan2(row - 1, col - 1) * 180) / Math.PI }
 }
 
-/** Aspect cell: numbered, its consistency as a large numeral over a terracotta meter. */
-export function AspectCell({ title, pct, hue, count, onClick, selected, size = 'md', i = 0 }) {
-  const lg = size === 'lg'
-  const v = pct == null ? null : Math.round(pct * 100)
+/** An aspect or action: its name, and a leaf that grows with its consistency. */
+export function LeafCell({ k, title, pct, label, onClick, selected, doneToday, suggestion, status }) {
+  const { row, col, angle } = place(k)
+  const Trend = suggestion === 'down' ? TrendingDown : TrendingUp
   return (
-    <button type="button" onClick={onClick} title={title} style={stagger(i)}
-      aria-label={`Aspek ${hue + 1}, ${title}, ${pctLabel(pct)}`}
-      className={cn(base, hover, 'bg-surface text-ink', lg ? 'p-3' : 'p-1.5 md:p-2', selected && 'outline-[var(--ink)]')}>
-      <span className="flex items-start justify-between">
-        <span className={cn('numeral text-kon', lg ? 'text-[1rem]' : 'text-[0.75rem]')}>{pad(hue + 1)}</span>
-        {lg && count != null && <span className="label text-muted">{count} aksi</span>}
-      </span>
-      <span className={cn('mt-1 break-words font-bold leading-tight', lg ? 'line-clamp-2 text-[1rem]' : 'line-clamp-2 text-[0.6875rem] lg:text-[0.75rem]')}>{title}</span>
-      <span className="mt-auto flex items-end justify-between pb-1">
-        <span className={cn('numeral', lg ? 'text-[2.25rem]' : 'text-[1.125rem] lg:text-[1.375rem]')}>
-          {v ?? '—'}{v != null && <span className="ml-0.5 text-[0.6em]">%</span>}
+    <button type="button" onClick={onClick} title={title} aria-label={label} aria-pressed={selected || undefined}
+      className="cell pressable" data-row={row} data-col={col} data-on={selected || undefined}>
+      <span className="cell-name">{title}</span>
+      <span className="cell-pct tabular">{status ?? formatPct(pct)}</span>
+      {(doneToday || suggestion) && (
+        <span className="cell-marks" aria-hidden>
+          {suggestion && <Trend className="size-3.5 text-kon" strokeWidth={2.6} />}
+          {doneToday && <Check className="size-3.5 text-done-strong" strokeWidth={3.2} />}
         </span>
-      </span>
-      <span className="absolute inset-x-0 bottom-0 h-[3px] bg-sunk" aria-hidden>
-        <span className="block h-full bg-kon transition-[width] duration-500 ease-[var(--ease-out)]" style={{ width: `${v ?? 0}%` }} />
-      </span>
+      )}
+      <svg className="cell-leaf" viewBox="0 0 1 1" aria-hidden>
+        <g style={{ transform: `rotate(${angle}deg) scale(var(--leaf, 1))` }}>
+          <path d={PETAL} fill="var(--paper)" stroke="var(--leaf-line)" strokeWidth="1.2" />
+          <g className="grow" style={{ transform: `scale(${leafScale(pct ?? 0)})` }}><path d={PETAL} fill={tone(pct ?? 0)} /></g>
+        </g>
+      </svg>
     </button>
   )
 }
 
-export function EmptyAspectCell({ onClick, label = 'Tambah aspek', i = 0 }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} style={stagger(i)}
-      className={cn(base, hover, 'items-center justify-center gap-1 border-[1.5px] border-dashed border-rule-strong bg-[var(--cell-empty)] text-muted hover:text-ink')}>
-      <Plus className="size-4" strokeWidth={1.75} aria-hidden />
-      <span className="hidden text-[0.6875rem] font-semibold sm:block">Aspek</span>
-    </button>
-  )
+/** The middle of an aspect's block. */
+export function HubCell({ title, pct, onClick }) {
+  const body = <><span className="cell-name">{title}</span>{pct != null && <span className="cell-pct tabular">{formatPct(pct)}</span>}</>
+  return onClick
+    ? <button type="button" onClick={onClick} title={title} aria-label={`${title}, konsistensi ${formatPct(pct)}`} className="cell cell-hub pressable">{body}</button>
+    : <div className="cell cell-hub" title={title}>{body}</div>
 }
 
-export function ActionCell({ cell, onClick, size = 'md', i = 0 }) {
-  const { action, pct, level, doneToday, hasSuggestion } = cell
-  const lg = size === 'lg'
-  return (
-    <button type="button" onClick={onClick} title={action.title} data-level={level} style={stagger(i)}
-      aria-label={`${action.title}, ${pctLabel(pct)}${doneToday ? ', tercapai hari ini' : ''}${hasSuggestion ? ', ada saran target' : ''}`}
-      className={cn(base, hover, 'dye', lg ? 'p-2.5' : 'p-1.5 md:p-2', doneToday && 'shadow-[inset_0_0_0_3px_var(--done)]')}>
-      <span className={cn('break-words font-medium leading-snug', lg ? 'line-clamp-4 pr-4 text-[0.875rem]' : 'line-clamp-3 pr-3 text-[0.625rem] md:text-[0.6875rem] xl:text-[0.75rem]')}>{action.title}</span>
-      <span className="mt-auto flex items-end justify-between gap-1">
-        {action.type === 'milestone'
-          ? <span className="text-[0.625rem] font-semibold opacity-80">{action.completedOn ? 'Selesai' : 'Belum'}</span>
-          : pct != null ? <span className={cn('numeral', lg ? 'text-[1.375rem]' : 'text-[0.875rem] md:text-[1rem]')}>{Math.round(pct * 100)}</span> : <span />}
-        {hasSuggestion && (
-          <span className="grid size-4 place-items-center rounded-full bg-surface text-kon" aria-hidden>
-            {cell.suggestionKind === 'down' ? <TrendingDown className="size-3" /> : <TrendingUp className="size-3" />}
-          </span>
-        )}
-      </span>
-      {doneToday && <Hanko className="absolute right-1 top-1" size={lg ? 16 : 12} />}
-    </button>
-  )
+/** The goal: Tunas' pot, with the aspects growing around it. */
+export function PotCell({ goal, face = 'happy', onPoke, label }) {
+  return <div className="cell-pot"><TunasPot face={face} onPoke={onPoke} label={label ?? `Tujuan: ${goal}`} className="cell-pot-art" /></div>
 }
 
-export function EmptyActionCell({ onClick, i = 0 }) {
-  return (
-    <button type="button" onClick={onClick} aria-label="Tambah aksi" style={stagger(i)}
-      className={cn(base, hover, 'group items-center justify-center bg-[var(--cell-empty)] text-muted')}>
-      <Plus className="size-3.5 opacity-30 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-50" strokeWidth={1.75} aria-hidden />
-    </button>
-  )
+export function EmptyCell({ label, onClick, quiet }) {
+  if (!onClick || quiet) return <div className={cn('cell cell-empty', quiet && onClick && 'cell-quiet')} />
+  return <button type="button" onClick={onClick} aria-label={label} className="cell cell-add pressable"><Plus className="size-[1.125rem]" aria-hidden /></button>
 }

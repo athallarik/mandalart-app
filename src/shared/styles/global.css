@@ -1,5 +1,4 @@
-@import '@fontsource/anton';
-@import '@fontsource-variable/instrument-sans';
+@import './fonts.css';
 @import './tokens.css';
 @import 'tailwindcss';
 
@@ -28,9 +27,9 @@
   --color-on-done: var(--on-done);
   --color-done-tint: var(--done-tint);
   --color-danger-rule: var(--danger-rule);
-  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-numeral: 'Anton', 'Instrument Sans Variable', sans-serif;
+  --font-sans: 'Sofia Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Sofia Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-numeral: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
   --radius-control: 8px;
   --radius-panel: 12px;
   --radius-cell: 8px;
@@ -45,7 +44,6 @@
   html { -webkit-text-size-adjust: 100%; }
   body {
     @apply bg-paper text-ink font-sans antialiased;
-    font-feature-settings: 'ss01' 0;
     letter-spacing: 0;
     min-height: 100dvh;
     -webkit-tap-highlight-color: transparent;
@@ -115,15 +113,10 @@
 @keyframes dialog-out { to { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } }
 @keyframes sheet-out { to { transform: translateY(100%); } }
 
-/* Grid entrance: one choreographed wave on first paint, non-uniform delays, never blocks input. */
-@keyframes cell-in { from { opacity: 0; transform: scale(0.94); } }
-.cell-in { animation: cell-in 420ms var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 80) * 7ms); }
-@media (prefers-reduced-motion: reduce) { .cell-in { animation: none; } }
-
 @layer components {
-  /* Display: Instrument Sans bold, tight. Numerals: Anton, like a wall-calendar date. */
+  /* Display: Sofia Sans bold, tight. Numerals: Sofia Sans Extra Condensed, like a wall-calendar date. */
   .display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
-  .numeral { font-family: var(--font-numeral); font-weight: 400; letter-spacing: 0; line-height: 0.9; font-variant-numeric: tabular-nums; }
+  .numeral { font-family: var(--font-numeral); font-weight: 800; letter-spacing: -0.01em; line-height: 0.82; font-variant-numeric: tabular-nums; }
   .label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
   .card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-panel); box-shadow: var(--shadow-card); }
   .sheet-head { background: var(--ink); color: var(--surface); height: 2.5rem; display: flex; align-items: center; justify-content: space-between; padding: 0 1.125rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }

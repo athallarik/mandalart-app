@@ -37,6 +37,8 @@
   --goal-bg: #b4502c;
   --goal-ink: #ffffff;
   --sun: #f2c14e;
+  /* outline of a leaf that has not grown yet; 3:1 on paper and surface */
+  --leaf-line: #8a7f70;
   --shadow-card: 0 1px 0 rgb(43 38 32 / 0.06), 0 12px 28px -18px rgb(43 38 32 / 0.35);
   --shadow-float: 0 1px 0 rgb(43 38 32 / 0.06), 0 24px 48px -20px rgb(43 38 32 / 0.45);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -44,11 +46,8 @@
   --dur-base: 220ms;
   --dur-slow: 360ms;
   color-scheme: light;
+  /* how much larger the action page and the pot are drawn on very wide windows */
+  --big: 1;
 }
-
-/* consistency fills */
-.dye { background-color: var(--cell-empty); color: var(--ink); }
-.dye[data-level='1'] { background-color: var(--level-1); color: var(--on-level); }
-.dye[data-level='2'] { background-color: var(--level-2); color: var(--on-level); }
-.dye[data-level='3'] { background-color: var(--level-3); color: var(--on-level-3); }
-.dye[data-level='4'] { background-color: var(--level-4); color: var(--on-level-strong); }
+@media (min-width: 1800px) { :root { --big: 1.15; } }
+@media (min-width: 2300px) { :root { --big: 1.35; } }

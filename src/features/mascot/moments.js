@@ -1,70 +1,27 @@
 /**
- * Tunas' moments: when the mascot speaks, how loud, and what it says.
+ * Tunas' moments: when it says something, for how long, and what.
  * Pure helpers; the provider owns timing and storage.
  */
 
-export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100]
-
-/** How long "action" toasts stay quiet after one was shown. */
-export const ACTION_COOLDOWN_MS = 10 * 60 * 1000
-
-/** Biggest first: when one log change triggers several, only the biggest is shown. */
+/** Highest rank wins when one change triggers several; `ms` is how long the line stays. */
 export const MOMENTS = {
-  sheet: { rank: 6, label: 'Lembar penuh', motion: 'hop', face: 'wow', confetti: true, duration: 9000 },
-  'target-up': { rank: 5, label: 'Naik target', motion: 'bob', face: 'wow', duration: 7000 },
-  streak: { rank: 4, label: 'Daun baru', motion: 'grow', face: 'happy', duration: 7000 },
-  aspect: { rank: 3, label: 'Aspek penuh', motion: 'hop', face: 'happy', duration: 4500 },
-  comeback: { rank: 2, label: 'Selamat datang lagi', motion: 'bob', face: 'smile', duration: 4000 },
-  action: { rank: 1, label: 'Tercatat', motion: 'nod', face: 'smile', duration: 3200 },
+  sheet: { rank: 6, label: 'Lembar penuh', face: 'happy', ms: 4200 },
+  'target-up': { rank: 5, label: 'Target naik', face: 'wow', ms: 3200 },
+  streak: { rank: 4, label: 'Beruntun bertambah', face: 'happy', ms: 2600 },
+  aspect: { rank: 3, label: 'Aspek penuh', face: 'happy', ms: 2200 },
+  comeback: { rank: 2, label: 'Kembali setelah bolong', face: 'happy', ms: 4000 },
+  action: { rank: 1, label: 'Satu aksi', face: 'happy', ms: 1100 },
 }
 
+/** Short, warm, and never about what was missed. */
 export const MESSAGES = {
-  action: [
-    'Satu beres. Lanjut pelan-pelan.',
-    'Tercatat. Kamu nepatin janji ke diri sendiri.',
-    'Kecil, tapi nambah.',
-    'Satu kotak lagi terisi.',
-    'Nah, gitu. Satu langkah nyata.',
-    'Mantap. Yang penting jalan terus.',
-    'Itu dia. Konsisten itu dibangun dari yang begini.',
-  ],
-  aspect: [
-    '{aspect} penuh hari ini!',
-    'Satu sisi lingkaranmu lengkap: {aspect}.',
-    '{aspect} beres semua. Rapi.',
-    'Semua aksi {aspect} tercapai. Gas.',
-    '{aspect} hijau semua hari ini.',
-    'Kerja bagus di {aspect}.',
-  ],
-  sheet: [
-    'Lembar hari ini penuh. Ini hari yang kamu banggain nanti.',
-    'Semua tercapai. Tidur nyenyak, juara.',
-    'Penuh! Hari kayak gini yang bikin beda.',
-    'Semua kotak terisi. Kamu versi terbaik hari ini.',
-    'Lengkap. Simpan perasaan ini buat besok.',
-    'Hari ini kamu menang telak.',
-  ],
-  streak: [
-    '{n} hari berturut. Tunasmu nambah daun.',
-    'Beruntun {n} hari. Kebiasaan mulai berakar.',
-    '{n} hari nggak putus. Daun baru tumbuh.',
-    '{n} hari! Akar kamu makin dalam.',
-    'Udah {n} hari jalan. Ini bukan kebetulan lagi.',
-  ],
-  'target-up': [
-    'Target naik ke {target}. Versi kamu yang kemarin kalah.',
-    'Naik level. Pelan, tapi pasti.',
-    'Target baru: {target}. Kamu siap.',
-    'Naik ke {target}. Tunasmu mekar.',
-    'Yang dulu berat, sekarang jadi standar.',
-  ],
-  comeback: [
-    'Kamu balik. Itu bagian tersulitnya.',
-    'Mulai lagi dari sini, nggak apa-apa.',
-    'Senang lihat kamu lagi. Satu langkah dulu.',
-    'Bolong itu biasa. Yang penting balik.',
-    'Hari ini hitungan baru. Ayo.',
-  ],
+  action: ['Tercatat.', 'Nambah satu daun.', 'Satu lagi beres.', 'Sip.', 'Oke, masuk.'],
+  aspect: ['{aspect} beres hari ini.', '{aspect} penuh. Rapi.', 'Semua di {aspect} tercapai.', '{aspect} aman hari ini.'],
+  sheet: ['Semua beres. Lembar ini penuh.', 'Penuh. Hari ini selesai.', 'Semua daun tumbuh. Istirahat yang enak.', 'Lembar penuh. Simpan rasa ini buat besok.'],
+  streak: ['Hari ke-{n} berturut-turut.', '{n} hari jalan terus.', 'Beruntun {n} hari sekarang.'],
+  'streak-start': ['Hari pertama. Mulai dari sini.'],
+  'target-up': ['Target baru: {target}. Pelan-pelan saja.', 'Naik ke {target} mulai besok.', '{target} mulai besok. Kamu siap.'],
+  comeback: ['Senang ketemu lagi. Satu dulu juga cukup.', 'Halo lagi. Mulai dari yang paling gampang.', 'Kamu balik. Pilih satu, sisanya nyusul.'],
 }
 
 /** Fill {key} placeholders. */
@@ -80,18 +37,6 @@ export function pickMessage(kind, rand = Math.random, last = null) {
   const pool = MESSAGES[kind]
   const options = pool.length > 1 ? pool.filter((m) => m !== last) : pool
   return options[Math.floor(rand() * options.length) % options.length]
-}
-
-/** Leaves on the sprout: one per streak milestone reached (1 to 4). */
-export function leavesFor(longest) {
-  const reached = STREAK_MILESTONES.filter((m) => longest >= m).length
-  return Math.max(1, Math.min(4, 1 + reached))
-}
-
-/** The highest milestone crossed when a streak goes from `before` to `after`, or null. */
-export function crossedMilestone(before, after) {
-  const hit = STREAK_MILESTONES.filter((m) => before < m && after >= m)
-  return hit.length ? hit[hit.length - 1] : null
 }
 
 /**

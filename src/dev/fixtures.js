@@ -1,7 +1,7 @@
 // Dev-only fixture data for the visual harness (harness.html). Not shipped.
-import { addDays } from '@/domain/dates'
+import { addDays, todayInTz } from '@/domain/dates'
 
-export const today = '2026-12-14'
+export const today = todayInTz('Asia/Jakarta')
 const A = (id, title, type = 'numeric', unit = 'menit', target = 20, extra = {}) => ({
   id, title, type, unit: type === 'numeric' ? unit : null, currentTarget: type === 'numeric' ? target : null,
   createdOn: '2026-11-20', completedOn: null, removedOn: null,
@@ -41,3 +41,25 @@ for (const [id, r] of Object.entries(rates)) {
   }
 }
 export const suggestions = [{ id: 's1', action_id: 'a1', kind: 'up', from_target: 45, to_target: 50, resolved: null }]
+
+// ?sparse=1: two aspects, one much longer, first day of half a year
+const week3 = { schedules: [{ kind: 'weekly', times: 3, from: today }] }
+const sparse = [
+  ['Olahraga', [A('s1', 'Gym', 'boolean'), A('s2', 'Lari', 'numeric', 'menit', 60), A('s3', 'Peregangan', 'numeric', 'menit', 20), A('s4', 'Conditioning', 'numeric', 'menit', 15, week3), A('s5', 'Teknik bela diri', 'numeric', 'menit', 20, week3), A('s6', 'Mandi es', 'numeric', 'menit', 20, week3), A('s7', 'Sauna', 'numeric', 'menit', 30, week3), A('s8', 'Jalan santai', 'numeric', 'menit', 20)]],
+  ['Makan & gizi', [A('s9', 'Memenuhi kebutuhan protein harian', 'numeric', 'gram', 140), A('s10', 'Makan tinggi mikronutrien', 'boolean'), A('s11', 'Memenuhi kalori harian', 'numeric', 'kalori', 1500)]],
+]
+export const sparseTree = {
+  ...tree, periodStart: today, periodEnd: addDays(today, 181),
+  aspects: Array.from({ length: 8 }, (_, i) => ({
+    id: sparse[i] ? `asp${i}` : null, position: i, title: sparse[i]?.[0] ?? null, removedActions: [],
+    actions: Array.from({ length: 8 }, (_, j) => (sparse[i]?.[1][j] ? { ...sparse[i][1][j], createdOn: today, aspectId: `asp${i}`, position: j } : null)),
+  })),
+}
+
+// ?rest=1: every action runs on chosen weekdays, none of them today
+const todayIs = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7
+const otherDays = { schedules: [{ kind: 'days', days: [1, 2, 4].map((n) => (todayIs + n) % 7), from: '2026-11-20' }] }
+export const restTree = {
+  ...tree,
+  aspects: tree.aspects.map((a) => ({ ...a, actions: a.actions.map((x) => (x && x.type !== 'milestone' ? { ...x, ...otherDays } : null)) })),
+}

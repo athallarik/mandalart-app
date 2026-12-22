@@ -1,0 +1,178 @@
+/* A sheet row: the leaf sits on the stem, the whole row is one tap target, and the number
+   and the +/- buttons sit above it. Phones alternate leaves left and right of the stem. */
+.sheet-row { position: relative; display: flex; align-items: center; min-height: 64px; padding-right: 12px; }
+.sheet-tick { position: absolute; inset: 0; }
+.sheet-tick:disabled { cursor: default; }
+.sheet-tick:focus-visible { outline-offset: -3px; border-radius: 12px; }
+.sheet-leaf, .sheet-text { pointer-events: none; }
+.sheet-leaf { position: relative; flex: none; width: 88px; height: 56px; }
+.sheet-leaf svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.sheet-row:active .sheet-leaf svg { transform: scale(0.96); }
+.sheet-leaf svg { transition: transform 120ms var(--ease-out); }
+.sheet-flip { transform-origin: 44px 28px; }
+.sheet-row[data-side='l'] .sheet-flip { transform: scaleX(-1); }
+.sheet-check { transform: translate(65px, 28px); }
+.sheet-row[data-side='l'] .sheet-check { transform: translate(23px, 28px); }
+.sheet-check path { fill: none; stroke: var(--surface); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 90ms linear; }
+.sheet-check path[data-on] { opacity: 1; transition-delay: 70ms; }
+.sheet-text { flex: 1; min-width: 0; padding: 8px 0 8px 4px; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: flex-start; }
+.sheet-title { font-weight: 600; line-height: 1.22; }
+.sheet-value { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-muted); text-align: left; }
+.sheet-value b { color: var(--ink); font-weight: 700; }
+/* the number opens exact entry; its hit area reaches past the text to the row's edge */
+.sheet-edit { position: relative; pointer-events: auto; }
+.sheet-edit::after { content: ''; position: absolute; inset: -6px -14px -18px -6px; }
+.sheet-edit b { text-decoration: underline dotted 1.5px var(--ink-muted); text-underline-offset: 3px; }
+.sheet-steps { position: relative; display: flex; flex: none; }
+.round-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; }
+.round-btn-fill { background: var(--surface); }
+.on-surface .round-btn-fill { background: var(--paper); }
+
+/* without a stem beside it (grid panel, action page) the leaf needs no room on the other side */
+.sheet-compact .sheet-leaf { width: 52px; }
+.sheet-compact .sheet-leaf svg { left: -42px; }
+.sheet-compact .sheet-row { padding-right: 4px; }
+.sheet-row[data-hit] { background: var(--paper); }
+
+/* the action's own row on its page */
+.action-today { background: var(--surface); border-radius: 12px; padding: 4px 10px 4px 6px; }
+.sheet-compact .action-today { padding-right: 10px; }
+
+/* Catat: a stem from the pot up to the date */
+.catat { position: fixed; inset: 0 0 calc(3.75rem + env(safe-area-inset-bottom)) 0; display: flex; flex-direction: column; }
+.catat-top { flex: none; position: relative; z-index: 3; display: flex; align-items: center; min-height: 76px; padding: env(safe-area-inset-top) 6px 0 16px; background: var(--surface); border-bottom: 2px solid var(--ink); }
+.catat-date { font-variant-numeric: normal; font-size: 4.5rem; min-width: 72px; padding-top: 4px; }
+.catat-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.catat-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 6px 0 24px; }
+.catat-indent { padding: 0 18px 0 92px; }
+.catat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 18px 2px 92px; font-size: 0.9375rem; color: var(--ink-muted); }
+.catat-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.catat-head span { white-space: nowrap; }
+.stem { position: absolute; left: 37px; top: 0; bottom: 0; width: 14px; overflow: hidden; }
+.stem svg { position: absolute; left: 0; bottom: 0; }
+.stem-mask { position: absolute; inset: 0; overflow: hidden; }
+.stem-bloom { position: absolute; left: 22px; top: 6px; z-index: 2; pointer-events: none; overflow: visible; }
+.catat-bar { flex: none; position: relative; z-index: 2; display: flex; align-items: center; gap: 14px; min-height: 74px; padding: 0 16px 0 106px; background: var(--surface); border-top: 2px solid var(--ink); }
+.catat-pot { position: absolute; left: 0; bottom: 0; width: 88px; height: 84px; }
+.catat-count { font-size: 2.75rem; white-space: nowrap; }
+.tunas-line { line-height: 1.22; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.catat-map { display: none; }
+/* the calendar stands on the ink line, like the pot stands on its bar */
+.catat-top .catat-kal { width: 62px; align-self: flex-end; margin: 0 9px 0 -1px; }
+.catat-kata { font-size: 1.3125rem; font-weight: 700; line-height: 1.2; text-wrap: balance; -webkit-line-clamp: 4; }
+
+/* a day off, or no connection: the cactus speaks and the rest is only an outline */
+.catat-pause { display: flex; flex-direction: column-reverse; }
+.catat-cactus { display: flex; flex-direction: column; margin: 14px 18px 0 92px; border-bottom: 2px solid var(--ink); }
+.catat-cactus h2 { font-size: 1.375rem; font-weight: 800; line-height: 1.15; text-wrap: balance; }
+.catat-cactus p { margin-top: 8px; min-height: 2.7em; line-height: 1.35; }
+.catat-kak { width: 176px; align-self: center; margin-top: 36px; }
+.catat-later { display: none; }
+.catat-more { padding: 4px 18px 0 92px; }
+.catat-bone { display: block; height: 13px; border-radius: 7px; background: var(--rule); }
+@media (max-width: 360px) {
+  .catat-date { font-size: 3.25rem; min-width: 50px; }
+  .catat-top { padding-left: 10px; }
+  .catat-top .catat-kal { margin-right: 4px; }
+  .catat-bar { gap: 10px; padding-right: 10px; }
+  .catat-count { font-size: 2.125rem; }
+  .catat-bar .tunas-line { font-size: 0.875rem; }
+}
+@media (min-width: 768px) { .catat { inset: 60px 0 0 0; } }
+
+/* desktop: the stem stands in the middle and carries leaves on both sides */
+@media (min-width: 900px) {
+  .catat-top { display: none; }
+  .catat-map { flex: none; display: flex; align-items: center; gap: 28px; padding: 16px 28px 14px; background: var(--surface); border-bottom: 2px solid var(--ink); }
+  .catat-weekday { font-size: 1.625rem; font-weight: 700; line-height: 1.25; }
+  .catat-map .catat-date { font-size: 9.25rem; min-width: 118px; padding-top: 12px; }
+  .catat-map .catat-kal { width: 97px; align-self: flex-end; margin-bottom: -14px; }
+  .catat-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 924px; margin: 0 auto; padding: 0 12px; }
+  .catat-indent { max-width: 460px; margin: 0 auto; padding: 0 16px; }
+  .stem { left: calc(50% - 7px); }
+  .stem-bloom { left: calc(50% - 22px); }
+  .catat .sheet-row { min-height: 56px; padding: 0; }
+  .catat .sheet-text { padding: 4px; }
+  .catat .sheet-leaf { width: 52px; height: 48px; }
+  .catat .sheet-leaf svg { left: -44px; top: -4px; }
+  .catat .sheet-row .sheet-flip { transform: none; }
+  .catat .sheet-row .sheet-check { transform: translate(65px, 28px); }
+  .catat-head { padding: 14px 24px 2px 56px; justify-content: flex-start; }
+  .catat-side[data-left] .catat-head { padding: 14px 56px 2px 24px; flex-direction: row-reverse; }
+  .catat-side[data-left] .sheet-row { flex-direction: row-reverse; }
+  .catat-side[data-left] .sheet-steps { flex-direction: row-reverse; }
+  .catat-side[data-left] .sheet-text { align-items: flex-end; text-align: right; }
+  .catat-side[data-left] .sheet-value { text-align: right; }
+  .catat-side[data-left] .sheet-edit::after { inset: -6px -6px -14px -14px; }
+  .catat-side[data-left] .sheet-leaf svg { left: 8px; }
+  .catat-side[data-left] .sheet-row .sheet-flip { transform: scaleX(-1); }
+  .catat-side[data-left] .sheet-row .sheet-check { transform: translate(23px, 28px); }
+  .catat-bar { min-height: 92px; padding: 0 28px; display: grid; grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr); gap: 20px; }
+  .catat-pot { left: 50%; margin-left: -54px; width: 108px; height: 103px; }
+  .catat-say { justify-self: end; max-width: 440px; }
+  .catat-note { grid-column: 3; max-width: 440px; }
+  .catat-pause { display: grid; }
+  .catat-pause .catat-side { display: flex; flex-direction: column; }
+  .catat-cactus { flex: 1; justify-content: flex-end; border: 0; margin: 20px 0 0 72px; }
+  .catat-cactus h2 { font-size: 1.875rem; max-width: 14ch; }
+  .catat-cactus p { max-width: 34ch; font-size: 1.125rem; }
+  .catat-kak { align-self: flex-start; margin-left: 24px; }
+  .catat-later { display: block; }
+  .catat-more { padding: 6px 56px; text-align: right; }
+  .catat-side:not([data-left]) .catat-more { text-align: left; }
+}
+@media (min-width: 900px) and (max-width: 1199px) { .period-map { zoom: 0.6; } }
+/* short laptop screens: a slimmer map leaves room for the sheet */
+@media (min-width: 900px) and (max-height: 760px) {
+  .catat-map { padding-block: 8px; }
+  .catat-map .catat-date { font-size: 6rem; min-width: 80px; padding-top: 6px; }
+  .catat-map .catat-kal { width: 76px; margin-bottom: -8px; }
+  .catat-bar { min-height: 76px; }
+  .catat-pot { width: 88px; height: 84px; margin-left: -44px; }
+}
+
+/* large screens: a calendar sheet on the left, the plant fills the rest */
+@media (min-width: 1200px) {
+  .catat { display: grid; grid-template: minmax(0, 1fr) auto / clamp(340px, 26vw, 600px) minmax(0, 1fr); }
+  .catat-panel { grid-row: 1 / 3; display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: hidden auto; padding: 22px clamp(24px, 1.8vw, 44px) 24px; background: var(--surface); border-right: 2px solid var(--ink); font-size: clamp(1rem, 0.72vw, 1.1875rem); }
+  .catat-panel > * { flex: none; }
+  .catat-panel .catat-date { font-size: clamp(9rem, 11vw, 17rem); min-width: 0; padding-top: 0.08em; }
+  .catat-panel .catat-weekday { font-size: clamp(1.625rem, 1.5vw, 2.375rem); }
+  .catat-kepala { display: flex; align-items: flex-end; gap: 20px; margin: 0 calc(-1 * clamp(24px, 1.8vw, 44px)); padding: 0 clamp(24px, 1.8vw, 44px); border-bottom: 2px solid var(--ink); }
+  .catat-kepala-polos { align-items: center; padding-bottom: 14px; }
+  .catat-kal { width: clamp(118px, 9vw, 200px); }
+  .catat-panel .note-card { flex: 1 0 auto; display: flex; flex-direction: column; gap: 4px; min-height: 148px; max-height: 22rem; padding: 14px 16px; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; }
+  .note-card:focus-within { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .note-card textarea { flex: 1; min-height: 72px; line-height: 1.45; }
+
+  .catat-scroll { display: flex; flex-direction: column; padding: 0; }
+  .catat-content { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .catat-sides { flex: 1 0 auto; width: 100%; max-width: 1080px; padding: 8px 24px 12px; }
+  .catat-side { display: flex; flex-direction: column; }
+  .catat-side section { flex: var(--rows) 0 auto; display: flex; flex-direction: column; }
+  .catat-side ul { flex: 1; display: flex; flex-direction: column; }
+  /* ruled like a calendar page, so the + at the edge clearly belongs to its row */
+  .catat-side .sheet-row { flex: 1 0 auto; }
+  .catat-side .sheet-row::before { content: ''; position: absolute; top: 0; left: 56px; right: 0; height: 1px; background: var(--rule); pointer-events: none; }
+  .catat-side[data-left] .sheet-row::before { left: 0; right: 56px; }
+  .catat-head { min-height: 44px; }
+  .catat-side[data-left] .catat-head { padding: 14px 56px 6px 0; }
+  .catat-side:not([data-left]) .catat-head { padding: 14px 0 6px 56px; }
+  .catat-pause { padding-bottom: 0; }
+  .catat-pause .catat-later { flex: none; }
+  .catat-head h2 { font-weight: 700; color: var(--ink); }
+  .catat-bar { grid-column: 2; }
+  .catat-sides, .stem, .stem-bloom { zoom: var(--plant, 1); }
+  .catat-bar { zoom: var(--big); }
+}
+
+.period-map { position: relative; flex: none; }
+.period-map .day { position: absolute; border-radius: 3px; }
+.period-map .day[aria-pressed='true'] { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .period-map button.day:hover { outline: 2px solid var(--ink-muted); outline-offset: 1px; } }
+
+@media (min-width: 1200px) { .action-page { zoom: var(--big); } }
+
+/* nothing could be loaded at all: only the date and the cactus */
+.catat.catat-cut { display: flex; }
+.catat-cut .catat-top { display: flex; }

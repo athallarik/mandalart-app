@@ -1,0 +1,49 @@
+/* Grid: every block is a rosette. Leaves start at the middle cell and point outward;
+   the longer and darker the leaf, the more consistent the week. */
+.rosette { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.grid81 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 18px; min-height: 45rem; --cell-text: 0.875rem; --cell-lines: 2; --leaf: 0.92; }
+.grid81 .rosette { padding: 6px; border-radius: 14px; }
+.grid81 .rosette[data-on] { background: var(--rule); }
+.grid81 .cell:not(.cell-hub) .cell-pct { display: none; }
+
+.cell { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 8px 9px; border-radius: 10px; background: var(--surface); text-align: left; }
+.cell[data-row='2'] { justify-content: flex-end; }
+.cell[data-on] { box-shadow: 0 0 0 2.5px var(--ink); z-index: 2; }
+.cell-name { position: relative; z-index: 1; flex: none; font-size: var(--cell-text, 0.9375rem); line-height: 1.15; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: var(--cell-lines, 3); -webkit-box-orient: vertical; overflow: hidden; }
+.cell-pct { flex: none; font-size: 0.875rem; color: var(--ink-muted); }
+.cell-marks { position: absolute; right: 5px; top: 5px; display: flex; gap: 2px; }
+.cell:has(.cell-marks) .cell-name { padding-right: 12px; }
+.cell-leaf { position: absolute; width: 1px; height: 1px; left: 50%; top: 50%; overflow: visible; pointer-events: none; }
+.cell[data-col='0'] .cell-leaf { left: calc(100% + 2px); }
+.cell[data-col='2'] .cell-leaf { left: -2px; }
+.cell[data-row='0'] .cell-leaf { top: calc(100% + 2px); }
+.cell[data-row='1'] .cell-leaf { top: 66%; }
+.cell[data-row='2'] .cell-leaf { top: -2px; }
+.cell-hub { align-items: center; justify-content: center; text-align: center; background: var(--ink); color: var(--surface); }
+.cell-hub .cell-pct { color: var(--rule); }
+.cell-empty, .cell-quiet { background: var(--surface-sunk); }
+.cell-add { align-items: center; justify-content: center; background: transparent; border: 1.5px dashed var(--leaf-line); color: var(--ink-muted); }
+.cell-pot { display: grid; grid-template: 100% / 100%; place-items: center; width: 100%; height: 100%; }
+.cell-pot-art { width: min(92px, 78%); aspect-ratio: 66 / 63; }
+
+.rosette-zoom { height: 23.25rem; }
+
+/* Page: the grid, and the chosen aspect beside it (below it on phones). */
+.grid-page { display: flex; flex-direction: column; }
+.grid-top { display: flex; align-items: flex-start; gap: 8px; padding: calc(14px + env(safe-area-inset-top)) 6px 12px 18px; }
+.aspect-panel { flex: 1; background: var(--surface); border-top: 2px solid var(--ink); padding: 14px 10px 32px 6px; }
+@media (max-width: 360px) { .grid-page { --cell-text: 0.8125rem; } }
+@media (min-width: 768px) { .grid-page { min-height: calc(100dvh - 60px); } .grid-top { padding-top: 16px; } }
+@media (min-width: 900px) {
+  .grid-page { display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
+  .aspect-panel { border-top: 0; border-left: 2px solid var(--ink); }
+  .aspect-panel > div { position: sticky; top: 74px; max-height: calc(100dvh - 88px); overflow-y: auto; }
+  .rosette-zoom { height: min(37.5rem, calc(100dvh - 15rem)); min-height: 23.25rem; --cell-text: 1.0625rem; }
+}
+/* wide windows: let the grid use the full height, and draw the page larger on the widest */
+@media (min-width: 1200px) {
+  .grid-page { --page: 1; zoom: var(--page); min-height: calc((100dvh - 60px) / var(--page)); }
+  .grid-page .grid81 { min-height: 0; height: max(55rem, calc((100dvh - 60px) / var(--page) - 7rem)); }
+  .aspect-panel > div { top: calc(60px / var(--page) + 14px); max-height: calc((100dvh - 60px) / var(--page) - 28px); }
+}
+@media (min-width: 2300px) { .grid-page { --page: 1.15; } .grid-page .grid81 { --cell-text: 1rem; } }

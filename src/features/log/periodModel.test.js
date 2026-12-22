@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { dayNumber, heatLevel, periodDays, periodWeeks } from './periodModel'
+import { describe, expect, it, test } from 'vitest'
+import { dayNumber, heatLevel, mapBands, monthCells, periodDays, periodWeeks, shiftMonth } from './periodModel'
 import { editableDates, isEditable } from './logModel'
 
 test('dayNumber counts the start date as day 1', () => {
@@ -37,6 +37,16 @@ test('periodWeeks starts on the Monday of the first week and blanks days outside
   expect(months).toEqual([{ week: 0, label: 'Nov' }, { week: 2, label: 'Des' }])
 })
 
+test('periodWeeks drops a first month label that would run into the next', () => {
+  expect(periodWeeks('2026-12-22', '2027-06-21').months.map((m) => m.label)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'])
+})
+
+test('mapBands keeps squares large enough by wrapping long periods', () => {
+  expect(mapBands(27, 460)).toEqual({ bands: 1, perBand: 27, step: 17 })
+  expect(mapBands(53, 460)).toEqual({ bands: 2, perBand: 27, step: 17 })
+  expect(mapBands(5, 460).step).toBe(26)
+})
+
 const act = (id, over = {}) => ({ id, type: 'boolean', createdOn: '2026-12-01', completedOn: null, removedOn: null, targetHistory: [], currentTarget: null, ...over })
 const tree = { periodStart: '2026-12-01', periodEnd: '2026-12-05', aspects: [{ id: 'x', title: 'Skill', actions: [act('a'), act('b'), ...Array(6).fill(null)], removedActions: [] }] }
 const log = (id, date) => [date, { actionId: id, date, value: null, done: true }]
@@ -52,4 +62,16 @@ test('periodDays scores each past day and marks future ones', () => {
   expect(days[1]).toMatchObject({ achieved: 1, total: 2, level: 2 })
   expect(days[2]).toMatchObject({ achieved: 0, level: 0, future: false })
   expect(days[3]).toMatchObject({ future: true, level: 0 })
+})
+
+describe('month calendar', () => {
+  it('starts on Monday', () => {
+    const c = monthCells('2026-12') // 1 Dec 2026 is a Tuesday
+    expect(c.slice(0, 2)).toEqual([null, '2026-12-01'])
+    expect(c.at(-1)).toBe('2026-12-31')
+  })
+  it('moves across years', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12')
+  })
 })

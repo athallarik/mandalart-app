@@ -10,7 +10,7 @@ import { Field, TextInput, inputClass } from '@/shared/ui/Field'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { useDeleteAccount, useProfile, useUpdateProfile } from '@/data/hooks'
 import { Segmented } from '@/shared/ui/Segmented'
-import { Tunas } from '@/features/mascot/Tunas'
+import { TunasPot } from '@/features/mascot/TunasPot'
 import { ReminderSetting } from '@/features/reminder/ReminderSetting'
 import { useMascot } from '@/features/mascot/mascotContext'
 
@@ -99,19 +99,19 @@ function DangerZone() {
 }
 
 const MASCOT_HINT = {
-  on: 'Tunas muncul dan bergerak saat kamu mencapai sesuatu.',
-  calm: 'Tunas tetap muncul, tapi tanpa animasi.',
-  off: 'Tunas tidak muncul.',
+  on: 'Karakter bergerak tiap kamu mencapai sesuatu atau mengetuknya. Konfeti cuma saat lembar penuh.',
+  calm: 'Geraknya kecil, tanpa konfeti.',
+  off: 'Semua diam. Muka, daun, dan teksnya tetap ikut progresmu.'
 }
 
 function MascotSetting() {
-  const { mode, setMode } = useMascot()
+  const { mode, setMode, celebrate } = useMascot()
   return (
-    <Section title="Maskot" className={mode === 'calm' ? 'tunas-still' : undefined}>
+    <Section title="Gerak karakter">
       <div className="flex flex-wrap items-center gap-4">
-        <Tunas size={56} leaves={3} face={mode === 'off' ? 'smile' : 'happy'} className={mode === 'off' ? 'opacity-40 grayscale' : ''} />
+        <TunasPot face="happy" className="h-[53px] w-14" onPoke={() => celebrate('action')} label="Coba gerak karakter" />
         <div className="flex min-w-56 flex-1 flex-col gap-2">
-          <Segmented label="Mode Tunas" value={mode} onChange={setMode} className="self-start"
+          <Segmented label="Gerak karakter" value={mode} onChange={setMode} className="self-start"
             options={[{ value: 'on', label: 'Aktif' }, { value: 'calm', label: 'Kalem' }, { value: 'off', label: 'Mati' }]} />
           <p className="text-[0.8125rem] text-muted">{MASCOT_HINT[mode]} Disimpan di perangkat ini.</p>
         </div>

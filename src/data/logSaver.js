@@ -3,7 +3,7 @@
  * merged, sent once after `delay`, and can be flushed immediately (on unmount,
  * pagehide or tab hide) so a quick navigation never drops a write.
  */
-export function createLogSaver({ upsert, delay = 400, onSaved = () => {}, onError = () => {} }) {
+export function createLogSaver({ upsert, delay = 400, onSend = () => {}, onSaved = () => {}, onError = () => {} }) {
   const pending = new Map() // key -> { actionId, date, patch, timer }
 
   async function send(key) {
@@ -11,6 +11,7 @@ export function createLogSaver({ upsert, delay = 400, onSaved = () => {}, onErro
     if (!item) return
     clearTimeout(item.timer)
     pending.delete(key)
+    onSend(item)
     try {
       await upsert(item.actionId, item.date, item.patch)
       onSaved(item)
@@ -29,6 +30,6 @@ export function createLogSaver({ upsert, delay = 400, onSaved = () => {}, onErro
       pending.set(key, item)
     },
     flush: () => Promise.all([...pending.keys()].map(send)),
-    hasPending: () => pending.size > 0,
+    hasPending: (actionId, date) => (actionId ? pending.has(`${actionId}|${date}`) : pending.size > 0),
   }
 }

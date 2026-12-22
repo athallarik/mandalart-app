@@ -1,0 +1,20 @@
+/* Faces: one is visible at a time; it changes at once, also when motion is off. */
+.cast-shut, .cast-mouth { opacity: 0; }
+.cast-face[data-face='senyum'] [data-mouth='senyum'],
+.cast-face[data-face='penasaran'] [data-mouth='penasaran'],
+.cast-face[data-face='datar'] [data-mouth='datar'],
+.cast-face[data-face='bingung'] [data-mouth='bingung'],
+.cast-face[data-face='kaget'] [data-mouth='kaget'],
+.cast-face[data-face='senang'] [data-mouth='senang'],
+.cast-face[data-shut] .cast-shut { opacity: 1; }
+.cast-face[data-shut] .cast-open { opacity: 0; }
+
+.character { display: block; flex: none; }
+.character svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* a character that answers is a real button; a long press must not select or open a menu */
+button.character { min-width: 44px; min-height: 44px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button.character:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
+/* the young leaf bends with the finger */
+button.character[data-who='daun'] { touch-action: none; }
+/* the date is a word here, not a column of figures */
+.character .numeral { font-variant-numeric: normal; }

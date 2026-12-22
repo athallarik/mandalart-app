@@ -1,40 +1,44 @@
 import { useMemo, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
-import { addDays, maxDate } from '@/domain/dates'
+import { Navigate } from 'react-router'
+import { addDays, daysBetween, maxDate } from '@/domain/dates'
+import { rowsForDate } from '@/domain/sheet'
+import { isPeriodOver, periodSummary } from '@/domain/summary'
 import { allActions } from '@/data/mappers'
-import { useActiveMandalart, useLogs, useSuggestions, useSuggestionSync, useToday } from '@/data/hooks'
+import { useActiveMandalart, useLogs, useSuggestions, useSuggestionSync, useToday, useUpsertLog } from '@/data/hooks'
+import { AccountMenu } from '@/app/AccountMenu'
+import { formatDate } from '@/shared/lib/format'
 import { useMediaQuery } from '@/shared/lib/useMediaQuery'
+import { Button } from '@/shared/ui/Button'
 import { Page } from '@/shared/ui/Page'
 import { Skeleton } from '@/shared/ui/Skeleton'
-import { buildGridModel } from './gridModel'
-import { LOG_WINDOW_DAYS } from './layout'
-import { MandalartGrid } from './MandalartGrid'
-import { MobileGrid } from './MobileGrid'
-import { GridHeader } from './GridHeader'
-import { SuggestionBanner } from './SuggestionBanner'
-import { TodayCard } from './TodayCard'
-import { QuickLog } from './QuickLog'
-import { growthOf } from '@/features/mascot/growth'
-import { TunasCard } from '@/features/mascot/TunasCard'
-import { AddActionDialog, AspectSummaryDialog, AspectTitleDialog } from './GridDialogs'
-import { isPeriodOver, periodSummary } from '@/domain/summary'
-import { Button } from '@/shared/ui/Button'
 import { PeriodSummary } from '@/features/archive/PeriodSummary'
 import { ArchiveDialog } from '@/features/archive/ArchiveDialog'
+import { useSheetMascot } from '@/features/log/useSheetMascot'
+import { growthOf } from '@/features/mascot/growth'
+import { AspectPanel } from './AspectPanel'
+import { AddActionDialog, AspectTitleDialog } from './GridDialogs'
+import { MandalartGrid } from './MandalartGrid'
+import { SuggestionBanner } from './SuggestionBanner'
+import { ZoomGrid } from './ZoomGrid'
+import { buildGridModel } from './gridModel'
+import { LOG_WINDOW_DAYS } from './layout'
+import './grid.css'
 
 export default function HomePage() {
   const today = useToday()
-  const navigate = useNavigate()
-  const desktop = useMediaQuery('(min-width: 768px)')
+  const full = useMediaQuery('(min-width: 1200px)')
   const { data: tree, isLoading, isError, refetch } = useActiveMandalart()
   const from = tree ? maxDate(tree.periodStart, addDays(today, -(LOG_WINDOW_DAYS - 1))) : null
   const logs = useLogs(tree, from, today)
   const over = tree ? isPeriodOver(tree, today) : false
-  const fullLogs = useLogs(over ? tree : null, tree?.periodStart, tree?.periodEnd)
+  // the whole period: the streak, and the recap once it is over
+  const history = useLogs(tree, tree?.periodStart, tree ? (over ? tree.periodEnd : today) : null)
   const suggestions = useSuggestions(tree)
   useSuggestionSync(tree, logs.data ? logs.byAction : null, suggestions.data, today)
+  const save = useUpsertLog(tree?.id)
 
   const [zoomed, setZoomed] = useState(null)
+  const [picked, setPicked] = useState({ aspect: null, action: null })
   const [dialog, setDialog] = useState(null)
 
   const pendingRows = useMemo(() => (suggestions.data ?? []).filter((s) => s.resolved == null), [suggestions.data])
@@ -42,9 +46,10 @@ export default function HomePage() {
     today, from: addDays(today, -6), to: today,
     pending: new Map(pendingRows.map((s) => [s.action_id, s.kind])),
   }), [tree, logs.byAction, today, pendingRows])
-  const growth = useMemo(() => growthOf(tree, logs.data, today), [tree, logs.data, today])
-
-  const summary = over && fullLogs.data ? periodSummary(tree, fullLogs.byAction, { ...tree, today }) : null
+  const growth = useMemo(() => growthOf(tree, history.data, today), [tree, history.data, today])
+  const groups = useMemo(() => (tree && !over ? rowsForDate(tree, today) : []), [tree, over, today])
+  const tunas = useSheetMascot({ tree, groups, logsByAction: logs.byAction, date: today, today, growth, ready: Boolean(logs.data && history.data) && !over })
+  const summary = over && history.data ? periodSummary(tree, history.byAction, { ...tree, today }) : null
 
   if (isLoading) return <Page><Skeleton className="mb-6 h-16 w-2/3" /><Skeleton className="aspect-square w-full max-w-3xl" /></Page>
   if (isError) return <Page title="Gagal memuat"><p className="text-muted">Periksa koneksi, lalu <button className="font-medium text-kon underline underline-offset-4" onClick={() => refetch()}>muat ulang</button>.</p></Page>
@@ -52,75 +57,58 @@ export default function HomePage() {
 
   const actionsById = new Map(allActions(tree).map((a) => [a.id, a]))
   const banner = pendingRows.filter((s) => actionsById.has(s.action_id)).map((s) => ({ suggestion: s, action: actionsById.get(s.action_id) }))
+  const slot = picked.aspect ?? model.aspects.findIndex((a) => a.title)
+  const aspect = model.aspects[slot] ?? null
+  const left = daysBetween(today, tree.periodEnd)
 
-  const handlers = {
-    onAction: (cell) => navigate(`/aksi/${cell.action.id}`),
-    onAspect: (aspect) => setDialog({ kind: 'aspect', aspect }),
-    onAddAction: (aspect, slot) => setDialog({ kind: 'add-action', aspect, slot }),
-    onAddAspect: (slot) => setDialog({ kind: 'aspect-title', slot }),
+  const shared = {
+    model, readOnly: over, selected: slot, selectedAction: picked.action,
+    pot: { face: over ? 'smile' : tunas.face, onPoke: over ? undefined : tunas.poke, label: over ? undefined : tunas.label },
+    onAspect: (a) => setPicked({ aspect: a.slot, action: null }),
+    onAction: (cell, a) => {
+      setPicked({ aspect: a.slot, action: cell.action.id })
+      // on phones the row sits below the grid
+      requestAnimationFrame(() => document.querySelector(`[data-action="${cell.action.id}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }))
+    },
+    onAddAction: (a, s) => setDialog({ kind: 'add-action', aspect: a, slot: s }),
+    onAddAspect: (s) => setDialog({ kind: 'aspect-title', slot: s }),
   }
 
-  const grid = desktop
-    ? <MandalartGrid model={model} readOnly={over} {...handlers} />
-    : <MobileGrid model={model} zoomed={zoomed} setZoomed={setZoomed} readOnly={over} {...handlers} />
-
   return (
-    <Page width="max-w-[85rem]">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-10">
-        <div className="flex min-w-0 flex-col gap-5 lg:col-start-1">
-          <GridHeader tree={tree} today={today} />
-          <div className="flex flex-col gap-4 lg:hidden">
-            {over ? null : <TodayCard model={model} streak={growth.streak} />}
-            {!over && <SuggestionBanner items={banner} />}
+    <main className="grid-page">
+      <div className="min-w-0">
+        <header className="grid-top">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[1.375rem] font-bold leading-[1.12] text-balance [overflow-wrap:anywhere] md:text-[1.625rem]">{tree.goal}</h1>
+            <p className="mt-1 text-[0.9375rem] text-muted">{left >= 0 ? `${left} hari lagi, sampai ${formatDate(tree.periodEnd)}` : `Berakhir ${formatDate(tree.periodEnd)}`}</p>
           </div>
+          <span className="md:hidden"><AccountMenu /></span>
+        </header>
+        <div className="px-3.5 pb-5 md:px-[18px]">
           {over && (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-3 rounded-[var(--radius-panel)] border-2 border-kon bg-surface p-4 sm:flex-row sm:items-center">
-                <p className="flex-1"><span className="font-bold">Periode ini sudah selesai.</span> <span className="text-muted">Lihat ringkasannya, lalu mulai Mandalart berikutnya.</span></p>
+            <div className="mb-5 flex flex-col gap-4">
+              <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                <p className="flex-1"><b>Periode ini sudah selesai.</b> Lihat ringkasannya, lalu mulai Mandalart berikutnya.</p>
                 <Button onClick={() => setDialog({ kind: 'archive' })}>Arsipkan & mulai baru</Button>
               </div>
               {summary && <PeriodSummary tree={tree} summary={summary} />}
             </div>
           )}
-          {grid}
-          <Legend />
+          {!over && <div className="px-1"><SuggestionBanner items={banner} /></div>}
+          {full ? <MandalartGrid {...shared} /> : <ZoomGrid {...shared} zoomed={zoomed} setZoomed={setZoomed} />}
         </div>
-        <aside className="hidden flex-col gap-4 lg:sticky lg:top-24 lg:flex lg:self-start">
-          {!over && <TodayCard model={model} streak={growth.streak} />}
-          {!over && <QuickLog tree={tree} logsByAction={logs.byAction} today={today} />}
-          {!over && <SuggestionBanner items={banner} />}
-          <TunasCard growth={growth} />
-          {!over && (
-            <Button variant="quiet" size="sm" className="self-start" onClick={() => setDialog({ kind: 'archive', early: true })}>Akhiri periode lebih awal</Button>
-          )}
-        </aside>
       </div>
       {!over && (
-        <div className="mt-10 flex justify-center lg:hidden">
-          <Button variant="quiet" size="sm" onClick={() => setDialog({ kind: 'archive', early: true })}>Akhiri periode lebih awal</Button>
-        </div>
+        <AspectPanel aspect={aspect} todayIds={new Set(groups.flatMap((g) => g.actions).map((a) => a.id))} logsByAction={logs.byAction} today={today} onLog={save}
+          highlight={picked.action} line={tunas.line} onRename={(a) => setDialog({ kind: 'aspect-title', slot: a.slot, initial: a.title })}>
+          {full && <p className="mx-3 mt-3 text-[0.9375rem] text-muted">Daun makin besar dan gelap, makin konsisten 7 hari ini.</p>}
+          <button type="button" onClick={() => setDialog({ kind: 'archive', early: true })} className="pressable mx-3 mt-4 inline-flex h-11 items-center text-[0.9375rem] text-muted underline underline-offset-4 hover:text-ink">Akhiri periode lebih awal</button>
+        </AspectPanel>
       )}
 
       {dialog?.kind === 'archive' && <ArchiveDialog tree={tree} early={dialog.early} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'add-action' && <AddActionDialog target={dialog} today={today} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'aspect-title' && <AspectTitleDialog mandalartId={tree.id} slot={dialog.slot} initial={dialog.initial} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'aspect' && (
-        <AspectSummaryDialog aspect={dialog.aspect} onClose={() => setDialog(null)}
-          onRename={() => setDialog({ kind: 'aspect-title', slot: dialog.aspect.slot, initial: dialog.aspect.title })} />
-      )}
-    </Page>
-  )
-}
-
-function Legend() {
-  return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted">
-      <span className="flex items-center gap-2">
-        Konsistensi 7 hari
-        <span className="flex gap-0.5" aria-hidden>{[1, 2, 3, 4].map((l) => <span key={l} data-level={l} className="dye size-3 rounded-[3px]" />)}</span>
-        <span className="sr-only">: makin hijau makin konsisten</span>
-      </span>
-      <span className="flex items-center gap-2"><span className="size-3 rounded-[3px] shadow-[inset_0_0_0_2px_var(--done)]" aria-hidden />Tercapai hari ini</span>
-    </div>
+    </main>
   )
 }

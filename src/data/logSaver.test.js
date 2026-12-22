@@ -43,4 +43,6 @@ test('hasPending tells whether writes are waiting', () => {
   expect(s.hasPending()).toBe(false)
   s.schedule('a', 'd', { value: 1 })
   expect(s.hasPending()).toBe(true)
+  expect(s.hasPending('a', 'd')).toBe(true)
+  expect(s.hasPending('a', 'e')).toBe(false)
 })
