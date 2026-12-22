@@ -16,6 +16,17 @@ describe('snapshot', () => {
   })
 })
 
+describe('optional (x times a week) actions', () => {
+  const s = (...ids) => snapshot(groups, (id) => ids.includes(id), (id) => id === 'c')
+  it('do not keep the sheet or their aspect from being full', () => {
+    expect(s('a', 'b')).toMatchObject({ total: 2 })
+    expect(biggest(diffMoments(s('a'), s('a', 'b'))).kind).toBe('sheet')
+  })
+  it('do not celebrate a full sheet twice', () => {
+    expect(diffMoments(s('a', 'b'), s('a', 'b', 'c')).map((m) => m.kind)).not.toContain('sheet')
+  })
+})
+
 describe('diffMoments', () => {
   it('reports a plain action when one more is achieved', () => {
     expect(diffMoments(snap(), snap('a')).map((m) => m.kind)).toEqual(['action'])

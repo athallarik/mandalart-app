@@ -3,12 +3,13 @@ import { Trash2 } from 'lucide-react'
 import { Segmented } from '@/shared/ui/Segmented'
 import { inputClass } from '@/shared/ui/Field'
 import { cn } from '@/shared/lib/cn'
+import { SchedulePicker } from './SchedulePicker'
 import { TYPE_OPTIONS } from './wizardModel'
 
 const UNITS = ['menit', 'jam', 'halaman', 'km', 'kali', 'soal']
 const TYPE_HINT = {
   numeric: 'Dicatat dengan angka. Target bisa naik pelan-pelan.',
-  boolean: 'Cukup dicentang tiap hari.',
+  boolean: 'Cukup dicentang kalau sudah dilakukan.',
   milestone: 'Dicentang sekali saat tercapai.',
 }
 
@@ -39,7 +40,7 @@ export function ActionEditor({ value, onChange, onRemove, error, lockType = fals
       {value.type === 'numeric' && showTarget && (
         <div className="grid grid-cols-2 gap-2">
           <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-g`} className="text-sm font-medium">Target per hari</label>
+            <label htmlFor={`${id}-g`} className="text-sm font-medium">{(value.schedule?.kind ?? 'daily') === 'daily' ? 'Target per hari' : 'Target sekali jalan'}</label>
             <input id={`${id}-g`} type="number" inputMode="decimal" min={0} step="any" value={value.target ?? ''}
               onChange={(e) => set({ target: e.target.value === '' ? null : Number(e.target.value) })}
               aria-invalid={Boolean(error)} className={cn(inputClass, 'tabular')} />
@@ -52,6 +53,7 @@ export function ActionEditor({ value, onChange, onRemove, error, lockType = fals
           </div>
         </div>
       )}
+      {value.type !== 'milestone' && <SchedulePicker value={value.schedule} onChange={(schedule) => set({ schedule })} />}
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
     </div>
   )

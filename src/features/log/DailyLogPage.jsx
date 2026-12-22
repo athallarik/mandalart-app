@@ -1,21 +1,26 @@
-import { useMemo, useState } from 'react'
-import { Link, Navigate } from 'react-router'
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useMemo } from 'react'
+import { Link, Navigate, useSearchParams } from 'react-router'
+import { ArrowRight, ChevronLeft, ChevronRight, Lock } from 'lucide-react'
 import { isPeriodOver } from '@/domain/summary'
 import { addDays, daysBetween, minDate } from '@/domain/dates'
-import { isAchieved } from '@/domain/achievement'
+import { overloadLogsFrom } from '@/domain/overload'
+import { dailyTally, rowsForDate, tallyOf, weekProgress } from '@/domain/sheet'
 import { formatDate, formatShortDate, formatWeekday } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/cn'
 import { Page } from '@/shared/ui/Page'
 import { Button } from '@/shared/ui/Button'
 import { Skeleton } from '@/shared/ui/Skeleton'
-import { useActiveMandalart, useLogs, useSuggestions, useSuggestionSync, useToday, useUpsertLog } from '@/data/hooks'
+import {
+  useActiveMandalart, useLogs, useNotes, useProfile, useSuggestions, useSuggestionSync, useToday, useUpsertLog, useUpsertNote,
+} from '@/data/hooks'
 import { growthOf } from '@/features/mascot/growth'
 import { useLogCelebrations } from '@/features/mascot/useLogCelebrations'
 import { TunasCard } from '@/features/mascot/TunasCard'
+import { ReminderNudge } from '@/features/reminder/ReminderNudge'
 import { LogRow } from './LogRow'
+import { NoteCard } from './NoteCard'
 import { HeatLegend, PeriodHeatmap } from './PeriodHeatmap'
-import { dailyTally, editableDates, isEditable, rowsForDate } from './logModel'
+import { editableDates, isEditable, isOpenable } from './logModel'
 import { dayNumber, periodDays } from './periodModel'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -25,21 +30,30 @@ const ago = (n) => (n === 0 ? 'hari ini' : n === 1 ? 'kemarin' : `${n} hari lalu
 export default function DailyLogPage() {
   const today = useToday()
   const { data: tree, isLoading } = useActiveMandalart()
-  const [picked, setPicked] = useState(null)
+  const { data: profile } = useProfile()
+  // the open day lives in the URL, so Back from an action returns to the same sheet
+  const [params, setParams] = useSearchParams()
+  const picked = params.get('tgl')
+  const setPicked = (d) => setParams(d && d !== today ? { tgl: d } : {}, { replace: true, preventScrollReset: true })
   const start = tree?.periodStart ?? null
-  const date = picked && isEditable(picked, today, start) ? picked : today
-  // 8 days: the 7 editable ones plus the day before, which overload suggestions need
-  const logs = useLogs(tree, addDays(today, -7), today)
+  const date = start && isOpenable(picked, today, start) ? picked : today
+  const readOnly = !isEditable(date, today, start)
+  // the last few weeks: the editable days, this week's quotas, and what target suggestions need
+  const logs = useLogs(tree, overloadLogsFrom(today), today)
   // the whole period so far: the map, streaks and Tunas' growth
   const history = useLogs(tree, start, tree ? minDate(today, tree.periodEnd) : null)
   const suggestions = useSuggestions(tree)
   useSuggestionSync(tree, logs.data ? logs.byAction : null, suggestions.data, today)
   const save = useUpsertLog(tree?.id)
+  const notes = useNotes(tree?.id)
+  const saveNote = useUpsertNote(tree?.id)
+  // older sheets come from the full history
+  const source = readOnly ? history : logs
 
   const groups = useMemo(() => (tree ? rowsForDate(tree, date) : []), [tree, date])
   const growth = useMemo(() => growthOf(tree, history.data, today), [tree, history.data, today])
   const days = useMemo(() => (tree ? periodDays(tree, history.byAction, today) : []), [tree, history.byAction, today])
-  useLogCelebrations({ tree, groups, logsByAction: logs.byAction, date, today, growth, ready: Boolean(logs.data && history.data) })
+  useLogCelebrations({ tree, groups, logsByAction: source.byAction, date, today, growth, ready: Boolean(logs.data && history.data) && !readOnly })
 
   if (isLoading) return <Page title="Catat"><Skeleton className="h-96" /></Page>
   if (!tree) return <Navigate to="/buat" replace />
@@ -57,50 +71,58 @@ export default function DailyLogPage() {
   }
 
   const editable = editableDates(today, start)
-  const tally = dailyTally(tree, logs.byAction, date)
+  const hasActions = tree.aspects.some((a) => a.actions.some(Boolean))
+  const tally = dailyTally(tree, source.byAction, date)
   const todayTally = date === today ? tally : dailyTally(tree, logs.byAction, today)
-  const step = (d) => {
-    const i = editable.indexOf(date) - d // editable is newest first
-    if (editable[i]) setPicked(editable[i])
-  }
 
   return (
     <Page title="Catat" subtitle="Lembar harian" width="max-w-[85rem]">
-      <PeriodCard tree={tree} today={today} days={days} date={date} editable={editable} onSelect={setPicked} />
+      <PeriodCard tree={tree} today={today} days={days} date={date} editable={editable} noted={notes.byDate} onSelect={setPicked} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
         <div className="flex min-w-0 flex-col gap-4">
+          <ReminderNudge time={profile?.reminderTime ?? '21:00'} />
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button variant="secondary" size="icon" aria-label="Hari sebelumnya" disabled={!editable[editable.indexOf(date) + 1]} onClick={() => step(-1)}>
+            <Button variant="secondary" size="icon" aria-label="Hari sebelumnya" disabled={date <= start} onClick={() => setPicked(addDays(date, -1))}>
               <ChevronLeft className="size-5" aria-hidden />
             </Button>
             <div className="min-w-0 flex-1" aria-live="polite">
               <p className="label text-muted">Hari ke {dayNumber(start, date)} · {ago(daysBetween(date, today))}</p>
               <h2 className="mt-0.5 text-[1.375rem] font-bold capitalize tracking-[-0.01em]">{formatWeekday(date)}</h2>
             </div>
-            <Button variant="secondary" size="icon" aria-label="Hari berikutnya" disabled={date === today} onClick={() => step(1)}>
+            <Button variant="secondary" size="icon" aria-label="Hari berikutnya" disabled={date === today} onClick={() => setPicked(addDays(date, 1))}>
               <ChevronRight className="size-5" aria-hidden />
             </Button>
             {date !== today && <Button variant="secondary" onClick={() => setPicked(null)}>Kembali ke hari ini</Button>}
           </div>
 
-          {groups.length === 0 ? (
-            <p className="card p-6 text-center text-muted">Belum ada aksi untuk dicatat. Tambahkan aksi dari grid Mandalart.</p>
+          {readOnly && (
+            <p className="flex items-center gap-2.5 rounded-[var(--radius-panel)] bg-sunk px-4 py-3 text-sm">
+              <Lock className="size-4 shrink-0 text-muted" strokeWidth={2} aria-hidden />
+              <span><span className="font-bold">Hanya lihat.</span> <span className="text-muted">Lembar terkunci setelah 7 hari.</span></span>
+            </p>
+          )}
+
+          {source.isError ? (
+            <p className="card p-6 text-center text-muted">Gagal memuat lembar ini. <button type="button" className="font-semibold text-kon underline underline-offset-4" onClick={() => source.refetch()}>Coba lagi</button></p>
+          ) : !source.data ? <Skeleton className="h-72" /> : groups.length === 0 ? (
+            <p className="card p-6 text-center text-muted">{hasActions ? 'Nggak ada aksi yang dijadwalkan di hari ini.' : 'Belum ada aksi untuk dicatat. Tambahkan aksi dari grid Mandalart.'}</p>
           ) : (
-            <div className="flex flex-col gap-4 pb-24 lg:pb-0">
+            <div className="flex flex-col gap-4">
               {groups.map((g) => {
-                const done = g.actions.filter((a) => isAchieved(a, logs.byAction.get(a.id)?.get(date), date)).length
-                const full = done === g.actions.length
+                const { achieved, total } = tallyOf(g.actions, source.byAction, date)
+                const full = total > 0 && achieved === total
                 return (
                   <section key={g.id} aria-labelledby={`g-${g.id}`} className="card p-2 md:p-3">
                     <h3 id={`g-${g.id}`} className="flex items-center gap-2.5 px-2 pb-1.5 pt-1.5">
                       <span className="numeral text-[1.375rem] text-kon" aria-hidden>{pad(g.slot + 1)}</span>
                       <span className="min-w-0 flex-1 truncate text-[1.0625rem] font-bold">{g.title}</span>
-                      <span className={cn('numeral text-[1.125rem]', full ? 'text-done' : 'text-muted')}>{done}/{g.actions.length}</span>
+                      <span className={cn('numeral text-[1.125rem]', full ? 'text-done' : 'text-muted')}>{total > 0 && `${achieved}/${total}`}</span>
                     </h3>
                     <ul className="flex flex-col gap-1">
                       {g.actions.map((a) => (
-                        <LogRow key={a.id} hue={g.slot} action={a} log={logs.byAction.get(a.id)?.get(date)} date={date} today={today} onLog={save} />
+                        <LogRow key={a.id} hue={g.slot} action={a} log={source.byAction.get(a.id)?.get(date)} week={weekProgress(a, source.byAction.get(a.id), date)}
+                          date={date} today={today} onLog={save} readOnly={readOnly} />
                       ))}
                     </ul>
                   </section>
@@ -108,11 +130,13 @@ export default function DailyLogPage() {
               })}
             </div>
           )}
+          <NoteCard key={`${date}:${Boolean(notes.data)}`} value={notes.byDate.get(date) ?? ''} readOnly={readOnly} loading={!notes.data} onChange={(body) => saveNote(date, body)} />
+          <div className="h-20 lg:hidden" aria-hidden />
         </div>
         <aside className="hidden flex-col gap-4 lg:sticky lg:top-24 lg:flex lg:self-start">
           <SheetCard tally={tally} date={date} today={today} todayTally={todayTally} streak={growth.streak} onToday={() => setPicked(null)} />
           <TunasCard growth={growth} />
-          <p className="card px-5 py-4 text-sm text-muted">Tersimpan otomatis tiap kali kamu mengubah angka. Lembar bisa diubah sampai 6 hari ke belakang.</p>
+          <p className="card px-5 py-4 text-sm text-muted">Tersimpan otomatis tiap kali kamu mengubah angka. Lembar bisa diubah sampai 6 hari ke belakang, setelah itu hanya bisa dilihat.</p>
         </aside>
       </div>
       <TallyBar tally={tally} date={date} today={today} />
@@ -120,7 +144,7 @@ export default function DailyLogPage() {
   )
 }
 
-function PeriodCard({ tree, today, days, date, editable, onSelect }) {
+function PeriodCard({ tree, today, days, date, editable, noted, onSelect }) {
   const total = days.length
   const dayNo = dayNumber(tree.periodStart, today)
   const past = days.filter((d) => !d.future)
@@ -144,7 +168,7 @@ function PeriodCard({ tree, today, days, date, editable, onSelect }) {
         </dl>
       </div>
       <PeriodHeatmap days={days} start={tree.periodStart} end={tree.periodEnd} today={today} selected={date}
-        editable={new Set(editable)} onSelect={onSelect} />
+        editable={new Set(editable)} noted={noted} onSelect={onSelect} />
       <HeatLegend />
     </section>
   )
@@ -173,7 +197,7 @@ function SheetCard({ tally, date, today, todayTally, streak, onToday }) {
           <span className="numeral text-[1.875rem] text-rule-strong">/ {tally.total}</span>
         </p>
         <p className="mt-1 text-muted">
-          {tally.total === 0 ? 'Belum ada aksi.'
+          {tally.total === 0 ? (isToday ? 'Nggak ada yang wajib hari ini.' : 'Nggak ada yang wajib di hari itu.')
             : all ? 'Lembar penuh. Mantap.'
               : isToday ? `aksi tercapai. ${left <= 10 ? WORDS[left] : left} lagi, lembar selesai.` : 'aksi tercapai di hari itu.'}
         </p>

@@ -7,10 +7,11 @@ import { allActions } from './mappers'
 import { deleteAccount, fetchProfile, updateProfile } from './profile'
 import {
   archiveMandalart, createAction, createMandalart, fetchActiveMandalart, fetchArchivedMandalarts,
-  fetchMandalart, removeAction, saveAspect, setTarget, updateAction,
+  fetchMandalart, removeAction, saveAspect, setSchedule, setTarget, updateAction,
 } from './mandalart'
 import { fetchLogs, indexLogs, upsertLog } from './logs'
 import { createLogSaver } from './logSaver'
+import { fetchNotes, upsertNote } from './notes'
 import { dependentLoading } from './queryState'
 import { isPeriodOver } from '@/domain/summary'
 import { dismissSuggestion, ensureSuggestions, fetchSuggestions } from './suggestions'
@@ -71,25 +72,31 @@ export function useLogs(tree, from, to) {
 }
 
 const savers = new WeakMap()
+const SAVERS = {
+  logs: { upsert: upsertLog, delay: 400 },
+  notes: { upsert: upsertNote, delay: 800 },
+}
 
-/** One saver per QueryClient so pending writes outlive the page that scheduled them. */
-function saverFor(qc) {
-  if (!savers.has(qc)) {
+/** One saver per QueryClient and kind, so pending writes outlive the page that scheduled them. */
+function saverFor(qc, kind) {
+  if (!savers.has(qc)) savers.set(qc, {})
+  const own = savers.get(qc)
+  if (!own[kind]) {
     const saver = createLogSaver({
-      upsert: upsertLog,
-      onSaved: () => qc.invalidateQueries({ queryKey: ['logs'] }),
+      ...SAVERS[kind],
+      onSaved: () => !saver.hasPending() && qc.invalidateQueries({ queryKey: [kind] }),
       onError: (e) => {
         console.error(e)
         toast.error('Catatan gagal disimpan. Cek koneksi lalu coba lagi.')
-        qc.invalidateQueries({ queryKey: ['logs'] })
+        qc.invalidateQueries({ queryKey: [kind] })
       },
     })
     const flush = () => saver.hasPending() && saver.flush()
     window.addEventListener('pagehide', flush)
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush())
-    savers.set(qc, saver)
+    own[kind] = saver
   }
-  return savers.get(qc)
+  return own[kind]
 }
 
 /**
@@ -99,7 +106,7 @@ function saverFor(qc) {
  */
 export function useUpsertLog(mandalartId) {
   const qc = useQueryClient()
-  const saver = saverFor(qc)
+  const saver = saverFor(qc, 'logs')
   useEffect(() => () => { saver.flush() }, [saver])
 
   return (actionId, date, patch) => {
@@ -111,6 +118,27 @@ export function useUpsertLog(mandalartId) {
       return [...rest, { actionId, date, value: null, done: null, ...prev, ...patch }]
     })
     saver.schedule(actionId, date, patch)
+  }
+}
+
+/** Daily notes of a mandalart as a Map of date -> text. */
+export function useNotes(mandalartId) {
+  const q = useQuery({ queryKey: ['notes', mandalartId], queryFn: () => fetchNotes(mandalartId), enabled: Boolean(mandalartId) })
+  const byDate = useMemo(() => new Map((q.data ?? []).filter((n) => n.body.trim()).map((n) => [n.date, n.body])), [q.data])
+  return { ...q, byDate }
+}
+
+/** Optimistic, debounced note saving; same guarantees as useUpsertLog. */
+export function useUpsertNote(mandalartId) {
+  const qc = useQueryClient()
+  const saver = saverFor(qc, 'notes')
+  useEffect(() => () => { saver.flush() }, [saver])
+
+  return (date, body) => {
+    const key = ['notes', mandalartId]
+    qc.cancelQueries({ queryKey: key })
+    qc.setQueryData(key, (old) => [...(old ?? []).filter((n) => n.date !== date), { date, body }])
+    saver.schedule(mandalartId, date, { body })
   }
 }
 
@@ -150,6 +178,7 @@ export const useCreateAction = () => useInvalidatingMutation(({ aspectId, action
 export const useUpdateAction = () => useInvalidatingMutation(({ id, patch }) => updateAction(id, patch))
 export const useRemoveAction = () => useInvalidatingMutation((id) => removeAction(id))
 export const useSetTarget = () => useInvalidatingMutation(({ actionId, target, reason, effectiveFrom }) => setTarget(actionId, target, reason, effectiveFrom))
+export const useSetSchedule = () => useInvalidatingMutation(({ actionId, schedule, from }) => setSchedule(actionId, schedule, from))
 export const useResolveSuggestion = () => useInvalidatingMutation((id) => dismissSuggestion(id), [['suggestions']])
 export const useArchiveMandalart = () => useInvalidatingMutation((id) => archiveMandalart(id))
 export const useUpdateProfile = () => useInvalidatingMutation(({ id, ...patch }) => updateProfile(id, patch), [['profile'], ['mandalart']])

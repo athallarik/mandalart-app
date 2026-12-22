@@ -1,5 +1,6 @@
-import { daysInRange, maxDate, minDate } from './dates'
-import { targetOn } from './targets'
+import { addDays, daysBetween, daysInRange, maxDate, minDate, weekStart } from './dates.js'
+import { isScheduled, scheduleOn, weekQuota } from './schedule.js'
+import { targetOn } from './targets.js'
 
 /**
  * @typedef {Object} Action
@@ -11,6 +12,7 @@ import { targetOn } from './targets'
  * @property {string|null} [unit]
  * @property {number|null} [currentTarget]
  * @property {import('./targets').TargetEntry[]} targetHistory
+ * @property {import('./schedule').ScheduleEntry[]} [schedules] empty means daily
  * @property {string} createdOn
  * @property {string|null} completedOn
  * @property {string|null} removedOn
@@ -32,7 +34,9 @@ export function isAchieved(action, log, date) {
 }
 
 /**
- * Share of counted days achieved in [from, to]. Today counts only once achieved.
+ * Share of expected days achieved in [from, to]. Today counts only once achieved.
+ * Actions that are not daily are judged by whole weeks: a "Monday" action has nothing to show
+ * for on a Tuesday, and "3x a week" is measured against its weekly quota.
  * @param {Action} action
  * @param {Map<string, Log>} logsByDate
  * @param {{from: string, to: string, today: string}} opts
@@ -40,15 +44,34 @@ export function isAchieved(action, log, date) {
  */
 export function consistency(action, logsByDate, { from, to, today }) {
   if (action.type === 'milestone') return action.completedOn ? 1 : 0
-  const start = maxDate(from, action.createdOn)
+  const allDaily = !action.schedules?.some((s) => s.kind !== 'daily')
+  const start = maxDate(allDaily ? from : weekStart(from), action.createdOn)
   const end = minDate(minDate(to, action.removedOn ?? to), today)
+  const ok = (d) => isAchieved(action, logsByDate.get(d), d)
   let counted = 0
   let hit = 0
+  const quotas = new Map() // monday -> times
   for (const d of daysInRange(start, end)) {
-    const ok = isAchieved(action, logsByDate.get(d), d)
-    if (d === today && !ok) continue
+    const s = scheduleOn(action, d)
+    if (s.kind === 'weekly') {
+      quotas.set(weekStart(d), s.times)
+      continue
+    }
+    if (!isScheduled(action, d)) continue
+    const done = ok(d)
+    if (d === today && !done) continue
     counted++
-    if (ok) hit++
+    if (done) hit++
+  }
+  for (const [monday, times] of quotas) {
+    const sunday = addDays(monday, 6)
+    const quota = weekQuota(action, monday, times)
+    const last = minDate(sunday, end)
+    const got = Math.min(quota, daysInRange(maxDate(monday, start), last).filter(ok).length)
+    // days that can still be used this week; only what is out of reach counts as missed
+    const open = daysBetween(last, sunday) + (last === today && !ok(today) ? 1 : 0)
+    counted += got + Math.max(0, quota - got - open)
+    hit += got
   }
   return counted === 0 ? null : hit / counted
 }

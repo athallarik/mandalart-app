@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { minDate } from '@/domain/dates'
 import { periodSummary } from '@/domain/summary'
-import { useLogs, useMandalart, useToday } from '@/data/hooks'
+import { useLogs, useMandalart, useNotes, useToday } from '@/data/hooks'
+import { formatWeekday } from '@/shared/lib/format'
+import { Section } from '@/shared/ui/Section'
 import { useMediaQuery } from '@/shared/lib/useMediaQuery'
 import { Page } from '@/shared/ui/Page'
 import { Skeleton } from '@/shared/ui/Skeleton'
@@ -21,6 +23,8 @@ export default function ArchiveViewPage() {
   const { data: tree, isLoading } = useMandalart(id)
   const end = tree ? minDate(minDate(tree.periodEnd, tree.archivedOn ?? tree.periodEnd), today) : null
   const logs = useLogs(tree, tree?.periodStart, end)
+
+  const notes = useNotes(id)
 
   const model = useMemo(() => tree && buildGridModel(tree, logs.byAction, { today: end, from: tree.periodStart, to: end }), [tree, logs.byAction, end])
   const summary = useMemo(() => tree && periodSummary(tree, logs.byAction, { ...tree, today }), [tree, logs.byAction, today])
@@ -40,7 +44,21 @@ export default function ArchiveViewPage() {
           {desktop ? <MandalartGrid model={model} readOnly {...handlers} /> : <MobileGrid model={model} zoomed={zoomed} setZoomed={setZoomed} readOnly {...handlers} />}
           <p className="mt-4 text-xs text-muted">Makin hijau, makin konsisten sepanjang periode</p>
         </div>
-        <PeriodSummary tree={tree} summary={summary} />
+        <div className="flex flex-col gap-4">
+          <PeriodSummary tree={tree} summary={summary} />
+          {notes.byDate.size > 0 && (
+            <Section title="Catatan harian" aside={<span className="text-xs font-semibold text-muted">{notes.byDate.size} catatan</span>}>
+              <ol className="-mt-2 max-h-[28rem] divide-y divide-rule overflow-y-auto" tabIndex={0} aria-label="Catatan harian">
+                {[...notes.byDate].sort(([a], [b]) => b.localeCompare(a)).map(([d, body]) => (
+                  <li key={d} className="py-3">
+                    <p className="label text-muted">{formatWeekday(d)}</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-[0.9375rem]">{body}</p>
+                  </li>
+                ))}
+              </ol>
+            </Section>
+          )}
+        </div>
       </div>
     </Page>
   )

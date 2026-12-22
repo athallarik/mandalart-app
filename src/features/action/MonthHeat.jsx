@@ -1,4 +1,5 @@
 import { isAchieved } from '@/domain/achievement'
+import { isOptional, isScheduled } from '@/domain/schedule'
 import { formatShortDate } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/cn'
 
@@ -26,11 +27,12 @@ export function MonthHeat({ action, logsByDate, end, today }) {
       <ul className="mt-1.5 grid grid-cols-7 gap-1.5" aria-label="Kalender bulan ini">
         {cells.map((d, i) => {
           if (!d) return <li key={`x${i}`} aria-hidden />
-          const out = d < action.createdOn || d > today
+          const off = !isScheduled(action, d) || (isOptional(action, d) && !isAchieved(action, logsByDate.get(d), d))
+          const out = d < action.createdOn || d > today || (off && !logsByDate.get(d))
           const log = logsByDate.get(d)
           const ok = !out && isAchieved(action, log, d)
           const partial = !out && !ok && log && ((log.value != null && log.value > 0) || log.done)
-          const state = out ? 'tidak dihitung' : ok ? 'tercapai' : partial ? 'sebagian' : 'tidak'
+          const state = out ? (off && d <= today && d >= action.createdOn ? 'bukan jadwal' : 'tidak dihitung') : ok ? 'tercapai' : partial ? 'sebagian' : 'tidak'
           return (
             <li key={d} title={`${formatShortDate(d)}: ${state}`}
               className={cn('grid aspect-square place-items-center rounded-[6px] text-[0.6875rem] tabular',

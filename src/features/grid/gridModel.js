@@ -1,3 +1,5 @@
+import { isScheduled } from '@/domain/schedule'
+import { countsOn } from '@/domain/sheet'
 import { aggregate, colorLevel, consistency, isAchieved } from '@/domain/achievement'
 
 const EMPTY = new Map()
@@ -19,12 +21,15 @@ export function buildGridModel(tree, logsByAction, { today, from, to, pending = 
       const doneToday = action.type === 'milestone'
         ? action.completedOn === today
         : isAchieved(action, logs.get(today), today)
-      if (!(action.type === 'milestone' && action.completedOn && action.completedOn !== today)) {
+      // is it part of today's sheet? (not a one-off finished earlier, not another day's action)
+      const counted = !(action.type === 'milestone' && action.completedOn && action.completedOn !== today)
+        && isScheduled(action, today) && countsOn(action, doneToday, today)
+      if (counted) {
         total++
         if (doneToday) done++
       }
       const pendingMilestone = action.type === 'milestone' && !action.completedOn
-      return { slot, action, pct, level: pendingMilestone ? 0 : colorLevel(pct), hasSuggestion: pending.has(action.id), suggestionKind: pending.get(action.id) ?? null, doneToday }
+      return { slot, action, pct, level: pendingMilestone ? 0 : colorLevel(pct), hasSuggestion: pending.has(action.id), suggestionKind: pending.get(action.id) ?? null, doneToday, counted }
     })
     const pct = aggregate(actions.map((a) => a.pct))
     return { slot: i, id: aspect.id, title: aspect.title, pct, level: colorLevel(pct), actions }

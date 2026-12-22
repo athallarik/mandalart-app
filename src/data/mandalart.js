@@ -1,4 +1,5 @@
 import supabase from '@/shared/lib/supabase'
+import { normalizeSchedule } from '@/domain/schedule'
 import { toMandalartTree } from './mappers'
 
 const TREE = '*, aspects(*, actions(*, target_history(target, effective_from)))'
@@ -44,6 +45,7 @@ export async function createMandalart(draft, today) {
             position: x.position, title: x.title.trim(), type: x.type,
             unit: x.type === 'numeric' ? x.unit?.trim() || null : null,
             target: x.type === 'numeric' ? Number(x.target) : null,
+            schedule: scheduleFor(x),
           })),
         })),
     },
@@ -51,6 +53,8 @@ export async function createMandalart(draft, today) {
   if (error) throw error
   return data
 }
+
+const scheduleFor = (x) => (x.type === 'milestone' ? null : normalizeSchedule(x.schedule))
 
 /** Insert or rename the aspect in a slot; returns its id. */
 export async function saveAspect(mandalartId, position, title) {
@@ -61,10 +65,11 @@ export async function saveAspect(mandalartId, position, title) {
   return data.id
 }
 
-export async function createAction(aspectId, { position, title, type, unit, target }, today) {
+export async function createAction(aspectId, { position, title, type, unit, target, schedule }, today) {
   const { data, error } = await supabase.rpc('create_action', {
     p_aspect_id: aspectId, p_position: position, p_title: title.trim(), p_type: type,
     p_unit: unit?.trim() || null, p_target: type === 'numeric' ? Number(target) : null, p_effective_from: today,
+    p_schedule: scheduleFor({ type, schedule }),
   })
   if (error) throw error
   return data
@@ -88,6 +93,11 @@ export async function setTarget(actionId, target, reason, effectiveFrom) {
   const { error } = await supabase.rpc('set_target', {
     p_action_id: actionId, p_target: target, p_reason: reason, p_effective_from: effectiveFrom,
   })
+  if (error) throw error
+}
+
+export async function setSchedule(actionId, schedule, from) {
+  const { error } = await supabase.rpc('set_schedule', { p_action_id: actionId, p_schedule: normalizeSchedule(schedule), p_from: from })
   if (error) throw error
 }
 

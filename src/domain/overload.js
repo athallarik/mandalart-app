@@ -1,5 +1,6 @@
-import { addDays, daysBetween } from './dates'
-import { isAchieved } from './achievement'
+import { addDays, daysInRange, maxDate, weekStart } from './dates.js'
+import { isAchieved } from './achievement.js'
+import { currentSchedule, isScheduled } from './schedule.js'
 
 const round2 = (n) => Math.round(n * 100) / 100
 
@@ -27,7 +28,40 @@ export function suggestDown(target) {
   return down < 0.5 ? null : round2(down)
 }
 
-const WINDOW = 7
+const UP_SHARE = 5 / 7
+const DOWN_MISSES = 3
+
+/**
+ * What to judge an action by, depending on its schedule:
+ * daily = the past 7 days; fixed days = its own days in the past 2 weeks (3 when at most twice a week);
+ * X times a week = the past 2 full weeks (3 when at most twice a week) against the quota.
+ * @returns {{start: string, share: number, missed: boolean}}
+ */
+function recentForm(action, ok, today) {
+  const s = currentSchedule(action)
+  if (s.kind === 'weekly') {
+    const weeks = s.times >= 3 ? 2 : 3
+    const monday = weekStart(today)
+    const hitsIn = (w) => daysInRange(addDays(monday, -7 * w), addDays(monday, -7 * w + 6)).filter(ok).length
+    const hits = Array.from({ length: weeks }, (_, i) => Math.min(s.times, hitsIn(i + 1))) // last week first
+    const quiet = Math.ceil(DOWN_MISSES / s.times)
+    return {
+      start: addDays(monday, -7 * weeks),
+      share: hits.reduce((a, b) => a + b, 0) / (weeks * s.times),
+      missed: hits.slice(0, quiet).every((h) => h === 0),
+    }
+  }
+  const window = s.kind === 'daily' ? 7 : s.days.length >= 3 ? 14 : 21
+  const past = daysInRange(addDays(today, -window), addDays(today, -1)).filter((d) => isScheduled(action, d)).map(ok)
+  return {
+    start: addDays(today, -window),
+    share: past.filter(Boolean).length / past.length,
+    missed: past.slice(-DOWN_MISSES).every((h) => !h),
+  }
+}
+
+/** First day of logs needed to judge any schedule. */
+export const overloadLogsFrom = (today) => addDays(weekStart(today), -21)
 
 /**
  * Suggestion from completed (past) days only.
@@ -39,17 +73,16 @@ const WINDOW = 7
 export function evaluateSuggestion(action, logsByDate, ctx) {
   const { today, lastTargetChangeOn, lastDismissedOn, hasPending } = ctx
   if (action.type !== 'numeric' || action.removedOn || hasPending) return null
-  if (daysBetween(action.createdOn, today) < WINDOW) return null
-  const cutoff = addDays(today, -WINDOW)
-  if (lastTargetChangeOn && lastTargetChangeOn > cutoff) return null
-  if (lastDismissedOn && lastDismissedOn > cutoff) return null
+  const form = recentForm(action, (d) => isAchieved(action, logsByDate.get(d), d), today)
+  const lastScheduleChange = action.schedules?.length > 1 ? action.schedules.at(-1).from : null
+  // everything judged must have happened under the current target and schedule
+  if (maxDate(action.createdOn, lastScheduleChange ?? '') > form.start) return null
+  if (lastTargetChangeOn && lastTargetChangeOn > form.start) return null
+  if (lastDismissedOn && lastDismissedOn > form.start) return null
 
   const from = Number(action.currentTarget)
-  const past = Array.from({ length: WINDOW }, (_, i) => addDays(today, -(i + 1))) // yesterday first
-  const hits = past.map((d) => isAchieved(action, logsByDate.get(d), d))
-
-  if (hits.filter(Boolean).length >= 5) return { kind: 'up', from, to: suggestUp(from) }
-  if (!hits[0] && !hits[1] && !hits[2]) {
+  if (form.share >= UP_SHARE) return { kind: 'up', from, to: suggestUp(from) }
+  if (form.missed) {
     const to = suggestDown(from)
     return to == null ? null : { kind: 'down', from, to }
   }

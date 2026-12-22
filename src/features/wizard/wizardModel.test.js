@@ -56,7 +56,7 @@ test('treeToDraft copies structure with the last targets as starting targets', (
   expect(d.goal).toBe('Lama')
   expect(d.startDate).toBe('2027-12-14')
   expect(d.aspects[0]).toMatchObject({ title: 'Skill' })
-  expect(d.aspects[0].actions[0]).toEqual({ title: 'Belajar', type: 'numeric', unit: 'menit', target: 25 })
+  expect(d.aspects[0].actions[0]).toEqual({ title: 'Belajar', type: 'numeric', unit: 'menit', target: 25, schedule: { kind: 'daily' } })
   expect(d.aspects[1].actions).toEqual(Array(8).fill(null))
 })
 

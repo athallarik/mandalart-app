@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import * as Popover from '@radix-ui/react-popover'
 import { ChevronDown } from 'lucide-react'
-import supabase from '@/shared/lib/supabase'
+import { signOut } from '@/features/auth/signOut'
 import { cn } from '@/shared/lib/cn'
 import { useProfile } from '@/data/hooks'
 import { useMascot } from '@/features/mascot/mascotContext'
@@ -38,7 +38,7 @@ export function AccountMenu() {
             Maskot Tunas
             <span className={cn('ml-auto text-xs font-semibold', mode === 'off' ? 'text-muted' : 'text-done')}>{MODE_LABEL[mode]}</span>
           </button>
-          <button type="button" onClick={() => supabase.auth.signOut()} className={cn(item, 'text-danger')}>Keluar</button>
+          <button type="button" onClick={signOut} className={cn(item, 'text-danger')}>Keluar</button>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { addDays, maxDate } from '@/domain/dates'
-import { activeDates, streak as streakOf } from '@/domain/streak'
 import { allActions } from '@/data/mappers'
 import { useActiveMandalart, useLogs, useSuggestions, useSuggestionSync, useToday } from '@/data/hooks'
 import { useMediaQuery } from '@/shared/lib/useMediaQuery'
@@ -43,7 +42,6 @@ export default function HomePage() {
     today, from: addDays(today, -6), to: today,
     pending: new Map(pendingRows.map((s) => [s.action_id, s.kind])),
   }), [tree, logs.byAction, today, pendingRows])
-  const streak = useMemo(() => (tree ? streakOf(activeDates(logs.data ?? [], allActions(tree)), today) : 0), [tree, logs.data, today])
   const growth = useMemo(() => growthOf(tree, logs.data, today), [tree, logs.data, today])
 
   const summary = over && fullLogs.data ? periodSummary(tree, fullLogs.byAction, { ...tree, today }) : null
@@ -72,7 +70,7 @@ export default function HomePage() {
         <div className="flex min-w-0 flex-col gap-5 lg:col-start-1">
           <GridHeader tree={tree} today={today} />
           <div className="flex flex-col gap-4 lg:hidden">
-            {over ? null : <TodayCard model={model} streak={streak} today={today} />}
+            {over ? null : <TodayCard model={model} streak={growth.streak} />}
             {!over && <SuggestionBanner items={banner} />}
           </div>
           {over && (
@@ -88,7 +86,7 @@ export default function HomePage() {
           <Legend />
         </div>
         <aside className="hidden flex-col gap-4 lg:sticky lg:top-24 lg:flex lg:self-start">
-          {!over && <TodayCard model={model} streak={streak} today={today} />}
+          {!over && <TodayCard model={model} streak={growth.streak} />}
           {!over && <QuickLog tree={tree} logsByAction={logs.byAction} today={today} />}
           {!over && <SuggestionBanner items={banner} />}
           <TunasCard growth={growth} />

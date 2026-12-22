@@ -1,6 +1,7 @@
-import { aggregate, consistency } from './achievement'
-import { minDate } from './dates'
-import { activeDates, longestStreak } from './streak'
+import { aggregate, consistency } from './achievement.js'
+import { minDate } from './dates.js'
+import { restDates } from './schedule.js'
+import { activeDates, longestStreak } from './streak.js'
 
 export const isPeriodOver = (mandalart, today) => today > mandalart.periodEnd
 
@@ -43,6 +44,6 @@ export function periodSummary(tree, logsByAction, { periodStart, periodEnd, arch
     worstAspect: aspects.length > 1 ? aspects.at(-1) : null,
     topGrowth,
     daysLogged: active.size,
-    longestStreak: longestStreak(active, periodStart, to),
+    longestStreak: longestStreak(active, periodStart, to, restDates(all, periodStart, to)),
   }
 }

@@ -4,9 +4,9 @@ import { motion } from 'motion/react'
 import { cn } from '@/shared/lib/cn'
 
 /** Today's tally: big date-style numerals, one pill per action, the daily CTA. */
-export function TodayCard({ model, streak, today, readOnly }) {
+export function TodayCard({ model, streak, readOnly }) {
   const segments = model.aspects.flatMap((a) => a.actions
-    .filter((c) => c.action && !(c.action.type === 'milestone' && c.action.completedOn && c.action.completedOn !== today))
+    .filter((c) => c.counted)
     .map((c) => ({ id: c.action.id, done: c.doneToday })))
   const done = segments.filter((s) => s.done).length
   const total = segments.length
@@ -22,7 +22,7 @@ export function TodayCard({ model, streak, today, readOnly }) {
             <span className={cn('numeral text-[4.5rem]', all ? 'text-done' : 'text-kon')}>{done}</span>
             <span className="numeral text-[1.875rem] text-muted">/ {total}</span>
           </p>
-          <p className="mt-1 text-sm text-muted">{all ? 'semua tercapai. Besok lanjut lagi.' : `aksi tercapai · ${left} lagi`}</p>
+          <p className="mt-1 text-sm text-muted">{total === 0 ? 'nggak ada yang wajib hari ini' : all ? 'semua tercapai. Besok lanjut lagi.' : `aksi tercapai · ${left} lagi`}</p>
         </div>
         <div className="text-right">
           <p className="label text-muted">Beruntun</p>
@@ -42,7 +42,8 @@ export function TodayCard({ model, streak, today, readOnly }) {
           ))}
         </ol>
       ) : (
-        <p className="mt-3 text-sm text-muted">Belum ada aksi. Ketuk kotak kosong di grid untuk menambah.</p>
+        !model.aspects.some((a) => a.actions.some((c) => c.action))
+          && <p className="mt-3 text-sm text-muted">Belum ada aksi. Ketuk kotak kosong di grid untuk menambah.</p>
       )}
 
       {!all && !readOnly && total > 0 && (

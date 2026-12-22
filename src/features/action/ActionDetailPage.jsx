@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, Pencil } from 'lucide-react'
-import { addDays, daysInRange, maxDate, minDate } from '@/domain/dates'
+import { addDays, daysInRange, maxDate, minDate, weekStart } from '@/domain/dates'
+import { currentSchedule, scheduleLabel } from '@/domain/schedule'
 import { consistency } from '@/domain/achievement'
 import { isPeriodOver } from '@/domain/summary'
 import { allActions } from '@/data/mappers'
@@ -43,7 +44,8 @@ export default function ActionDetailPage() {
 
   const end = tree ? minDate(today, tree.periodEnd) : today
   const from = tree ? (range === '30' ? maxDate(tree.periodStart, addDays(end, -29)) : tree.periodStart) : null
-  const logs = useLogs(tree, from, end)
+  // whole weeks, so "3x seminggu" is judged on complete ones
+  const logs = useLogs(tree, from && maxDate(tree.periodStart, weekStart(from)), end)
   const suggestions = useSuggestions(tree)
 
   if (loading) return <Page><Skeleton className="h-80" /></Page>
@@ -69,7 +71,7 @@ export default function ActionDetailPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="label text-muted">
-            Aksi · {TYPE_LABEL[action.type]}
+            Aksi · {TYPE_LABEL[action.type]}{action.type !== 'milestone' && <> · {scheduleLabel(currentSchedule(action))}</>}
             {action.type === 'numeric' && <> · target sekarang <span className="tabular text-ink">{formatNumber(action.currentTarget)} {action.unit}</span></>}
             {action.removedOn && <> · dihapus {formatDate(action.removedOn)}</>}
           </p>

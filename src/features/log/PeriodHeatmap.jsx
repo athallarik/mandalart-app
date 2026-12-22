@@ -10,11 +10,11 @@ const LEVEL_BG = ['bg-level-0', 'bg-level-1', 'bg-level-2', 'bg-level-3', 'bg-le
 const BIG_UNTIL_WEEKS = 14
 
 /**
- * The whole period as a contribution map. Days inside the edit window are buttons;
- * older days only explain themselves on hover.
- * @param {{days: ReturnType<import('./periodModel').periodDays>, start: string, end: string, today: string, selected: string, editable: Set<string>, onSelect: (d: string) => void}} p
+ * The whole period as a contribution map. Every day up to today opens its sheet;
+ * days still inside the edit window carry a dot.
+ * @param {{days: ReturnType<import('./periodModel').periodDays>, start: string, end: string, today: string, selected: string, editable: Set<string>, noted: Map<string, string>, onSelect: (d: string) => void}} p
  */
-export function PeriodHeatmap({ days, start, end, today, selected, editable, onSelect }) {
+export function PeriodHeatmap({ days, start, end, today, selected, editable, noted, onSelect }) {
   const { weeks, months } = useMemo(() => periodWeeks(start, end), [start, end])
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days])
   const big = weeks.length <= BIG_UNTIL_WEEKS
@@ -54,8 +54,8 @@ export function PeriodHeatmap({ days, start, end, today, selected, editable, onS
                 {week.map((d, i) => {
                   if (!d) return <span key={i} className={cn(cell, 'shrink-0')} aria-hidden />
                   const day = byDate.get(d)
-                  const canOpen = editable.has(d)
-                  const label = `Hari ke ${day.dayNo} · ${formatShortDate(d)}${day.future ? ' · belum tiba' : ` · ${day.achieved}/${day.total} tercapai`}`
+                  const canOpen = !day.future
+                  const label = `Hari ke ${day.dayNo} · ${formatShortDate(d)}${day.future ? ' · belum tiba' : ` · ${day.achieved}/${day.total} tercapai`}${noted?.has(d) ? ' · ada catatan' : ''}`
                   const cls = cn(
                     cell, 'relative grid shrink-0 place-items-center text-[0.6875rem] font-semibold tabular transition-[box-shadow,transform] duration-150',
                     day.future ? 'shadow-[inset_0_0_0_1px_var(--rule)]' : LEVEL_BG[day.level],
@@ -63,7 +63,7 @@ export function PeriodHeatmap({ days, start, end, today, selected, editable, onS
                     d === selected ? 'outline outline-2 outline-offset-1 outline-ink' : d === today && 'outline outline-2 outline-offset-1 outline-kon',
                   )
                   const content = big ? Number(d.slice(8)) : null
-                  const dot = canOpen && d !== selected && d !== today && (
+                  const dot = editable.has(d) && d !== selected && d !== today && (
                     <span className="absolute -bottom-[5px] left-1/2 size-[3px] -translate-x-1/2 rounded-full bg-kon" aria-hidden />
                   )
                   return canOpen ? (
@@ -97,6 +97,7 @@ export function HeatLegend() {
       <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-level-2 outline outline-2 outline-offset-1 outline-ink" aria-hidden />Dibuka</span>
       <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] shadow-[inset_0_0_0_1px_var(--rule)]" aria-hidden />Belum tiba</span>
       <span className="flex items-center gap-1.5"><span className="size-1 rounded-full bg-kon" aria-hidden />Bisa diubah (7 hari terakhir)</span>
+      <span className="basis-full">Ketuk hari mana pun yang sudah lewat untuk melihat lembarnya.</span>
     </div>
   )
 }

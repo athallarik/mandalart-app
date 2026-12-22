@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { dailyTally, editableDates, isEditable, rowsForDate } from './logModel'
+import { dailyTally, rowsForDate } from '@/domain/sheet'
+import { editableDates, isEditable, isOpenable } from './logModel'
 
 test('editableDates: today and 6 days back, newest first', () => {
   const d = editableDates('2026-12-14')
@@ -31,4 +32,12 @@ test('rowsForDate on the completion day still shows the milestone', () => {
 })
 test('dailyTally counts achieved over shown actions', () => {
   expect(dailyTally(tree, logs, '2026-12-14')).toEqual({ achieved: 1, total: 2 })
+})
+
+test('isOpenable: any day from the period start to today', () => {
+  expect(isOpenable('2026-11-20', '2026-12-14', '2026-11-20')).toBe(true)
+  expect(isOpenable('2026-11-19', '2026-12-14', '2026-11-20')).toBe(false)
+  expect(isOpenable('2026-12-15', '2026-12-14', '2026-11-20')).toBe(false)
+  expect(isOpenable('ngawur', '2026-12-14', '2026-11-20')).toBe(false)
+  expect(isOpenable(null, '2026-12-14', '2026-11-20')).toBe(false)
 })

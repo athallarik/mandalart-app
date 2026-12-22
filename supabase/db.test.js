@@ -11,7 +11,7 @@ const B = '00000000-0000-0000-0000-00000000000b'
 let db
 
 const authStub = `
-  create role anon nologin; create role authenticated nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as
@@ -138,5 +138,81 @@ describe('row level security', () => {
       await expect(q(`select set_target($1, 99, 'manual', '2026-12-15')`, [a.act])).rejects.toThrow()
     })
     expect((await q(`select title from actions where id = $1`, [a.act])).rows[0].title).toBe('Belajar')
+  })
+})
+
+describe('schedules', () => {
+  const own = async () => as(A, async () => (await q(`select a.id, a.aspect_id from actions a where a.schedule = '[]' limit 1`)).rows[0])
+  const read = async (id) => (await q(`select schedule from actions where id = $1`, [id])).rows[0].schedule
+
+  test('the old create_action call without a schedule still works and means daily', async () => {
+    expect((await own()).id).toBeTruthy()
+  })
+  test('create_action stores the schedule with its start date', async () => {
+    const { aspect_id } = await own()
+    const id = await as(A, async () => (await q(`select (create_action($1, 5, 'Gym', 'boolean', null, null, '2026-12-16', '{"kind":"weekly","times":3}')).id as id`, [aspect_id])).rows[0].id)
+    expect(await read(id)).toEqual([{ kind: 'weekly', times: 3, from: '2026-12-16' }])
+  })
+  test('set_schedule appends, replaces within the same week, and drops a pending suggestion', async () => {
+    const { id } = await own()
+    await as(A, async () => {
+      await q(`insert into suggestions (action_id, kind, from_target, to_target) values ($1, 'up', 10, 12)`, [id])
+      await q(`select set_schedule($1, '{"kind":"days","days":[0]}', '2026-12-14')`, [id])
+      await q(`select set_schedule($1, '{"kind":"weekly","times":2}', '2026-12-21')`, [id])
+      await q(`select set_schedule($1, '{"kind":"daily"}', '2026-12-21')`, [id])
+    })
+    expect(await read(id)).toEqual([{ kind: 'days', days: [0], from: '2026-12-14' }, { kind: 'daily', from: '2026-12-21' }])
+    expect((await q(`select resolved from suggestions where action_id = $1 order by created_at desc, resolved_at desc limit 1`, [id])).rows[0].resolved).toBe('dismissed')
+  })
+  test('nonsense schedules are rejected', async () => {
+    const id = await as(A, async () => (await q(`select id from actions limit 1`)).rows[0].id)
+    for (const bad of ['{"kind":"days","days":[]}', '{"kind":"days","days":[7]}', '{"kind":"weekly","times":0}', '{"kind":"weekly"}', '{"kind":"apa"}', '{}']) {
+      await expect(as(A, () => q(`select set_schedule($1, $2::jsonb, '2026-12-21')`, [id, bad])), bad).rejects.toThrow()
+    }
+  })
+  test('create_mandalart passes schedules through, null stays daily', async () => {
+    await q(`update mandalarts set status = 'archived' where user_id = $1`, [B])
+    const p = JSON.stringify({ goal: 'S', period_start: '2027-01-01', period_end: '2027-12-31', today: '2027-01-01', aspects: [{ position: 0, title: 'X', actions: [
+      { position: 0, title: 'a', type: 'boolean', schedule: { kind: 'days', days: [0, 2] } },
+      { position: 1, title: 'b', type: 'boolean', schedule: null },
+      { position: 2, title: 'c', type: 'milestone', schedule: { kind: 'daily' } },
+    ] }] })
+    const id = await as(B, async () => (await q(`select create_mandalart($1::jsonb) as id`, [p])).rows[0].id)
+    const r = await q(`select ac.schedule from actions ac join aspects a on a.id = ac.aspect_id where a.mandalart_id = $1 order by ac.position`, [id])
+    expect(r.rows.map((x) => x.schedule)).toEqual([[{ kind: 'days', days: [0, 2], from: '2027-01-01' }], [], []])
+  })
+})
+
+describe('notes and push subscriptions', () => {
+  test('one note per day; private to its owner', async () => {
+    const m = await as(A, async () => (await q(`select id from mandalarts where status = 'active'`)).rows[0].id)
+    await as(A, async () => {
+      for (const b of ['satu', 'dua']) {
+        await q(`insert into daily_notes (mandalart_id, note_date, body) values ($1, '2026-12-14', $2)
+                 on conflict (mandalart_id, note_date) do update set body = excluded.body`, [m, b])
+      }
+      expect((await q(`select body from daily_notes`)).rows).toEqual([{ body: 'dua' }])
+    })
+    await as(B, async () => {
+      expect((await q(`select * from daily_notes`)).rows).toHaveLength(0)
+      await expect(q(`insert into daily_notes (mandalart_id, note_date, body) values ($1, '2026-12-15', 'x')`, [m])).rejects.toThrow()
+    })
+  })
+  test('a device moves to whoever subscribed last', async () => {
+    const save = (u) => as(u, () => q(`select save_push_subscription('https://push.example/1', 'k', 'a')`))
+    await save(A)
+    await save(B)
+    expect((await q(`select user_id from push_subscriptions`)).rows).toEqual([{ user_id: B }])
+    await as(A, async () => expect((await q(`select * from push_subscriptions`)).rows).toHaveLength(0))
+  })
+  test('the sender role can read, mark as reminded and drop dead devices', async () => {
+    await db.exec('set role service_role;')
+    try {
+      expect((await q(`select id from profiles`)).rows.length).toBeGreaterThan(1)
+      await q(`select h.target from target_history h join actions a on a.id = h.action_id join aspects s on s.id = a.aspect_id join mandalarts m on m.id = s.mandalart_id`)
+      await q(`select value from logs`)
+      expect((await q(`update profiles set reminded_on = '2026-12-14' where id = $1 and reminded_on is distinct from '2026-12-14' returning id`, [A])).rows).toHaveLength(1)
+      expect((await q(`delete from push_subscriptions returning id`)).rows).toHaveLength(1)
+    } finally { await db.exec('reset role;') }
   })
 })

@@ -10,9 +10,9 @@ const A = (id, title, type = 'numeric', unit = 'menit', target = 20, extra = {})
 })
 const titles = [
   ['Skill ML', [A('a1', 'Belajar machine learning', 'numeric', 'menit', 45), A('a2', 'Baca 1 paper', 'boolean'), A('a3', 'Latihan soal Kaggle', 'numeric', 'soal', 3), A('a4', 'Sertifikat TensorFlow Developer', 'milestone'), A('a5', 'Review catatan kuliah', 'numeric', 'menit', 15), null, A('a6', 'Bikin 1 notebook eksperimen', 'boolean'), null]],
-  ['Kesehatan', [A('b1', 'Tidur sebelum jam 12', 'boolean'), A('b2', 'Lari pagi', 'numeric', 'km', 2.5), A('b3', 'Minum air 2 liter', 'boolean'), null, A('b4', 'Push up', 'numeric', 'kali', 20), null, null, null]],
+  ['Kesehatan', [A('b1', 'Tidur sebelum jam 12', 'boolean'), A('b2', 'Lari pagi', 'numeric', 'km', 2.5, { schedules: [{ kind: 'weekly', times: 3, from: '2026-11-20' }] }), A('b3', 'Minum air 2 liter', 'boolean'), null, A('b4', 'Push up', 'numeric', 'kali', 20), null, null, null]],
   ['Portofolio', [A('c1', 'Push 1 repo', 'boolean'), A('c2', 'Hidupkan lagi fdktfhuir.com', 'milestone', null, null, { completedOn: '2026-12-10' }), A('c3', 'Post karya di Instagram', 'boolean'), null, null, null, null, null]],
-  ['Kuliah', [A('d1', 'Kerjakan tugas H-2', 'boolean'), A('d2', 'Baca materi sebelum kelas', 'numeric', 'halaman', 10), null, null, null, null, null, null]],
+  ['Kuliah', [A('d1', 'Kerjakan tugas H-2', 'boolean'), A('d2', 'Baca materi sebelum kelas', 'numeric', 'halaman', 10, { schedules: [{ kind: 'days', days: [0, 2, 4], from: '2026-11-20' }] }), null, null, null, null, null, null]],
   ['Keuangan', [A('e1', 'Catat pengeluaran', 'boolean'), null, null, null, null, null, null, null]],
   [null, []],
   ['Relasi', [A('g1', 'Hubungi 1 teman lama', 'boolean'), null, null, null, null, null, null, null]],

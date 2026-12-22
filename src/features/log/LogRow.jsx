@@ -13,7 +13,8 @@ import { Dialog } from '@/shared/ui/Dialog'
 import { Hanko } from '@/features/grid/Hanko'
 import { useUpdateAction } from '@/data/hooks'
 
-export function LogRow({ action, log, date, today, onLog, readOnly, hue }) {
+/** `week` = progress of an "X times a week" action (see weekProgress), else null. */
+export function LogRow({ action, log, week, date, today, onLog, readOnly, hue }) {
   const achieved = isAchieved(action, log, date)
   const target = action.type === 'numeric' ? targetOn(action.targetHistory, date) : null
   const was = useRef(achieved)
@@ -43,6 +44,11 @@ export function LogRow({ action, log, date, today, onLog, readOnly, hue }) {
           )}
           {action.type === 'boolean' && <p className="text-[0.8125rem] text-muted">Ya / tidak</p>}
           {action.type === 'milestone' && <p className="text-[0.8125rem] text-muted">Sekali jadi</p>}
+          {week && (
+            <p className={cn('mt-0.5 text-[0.8125rem] font-semibold tabular', week.met ? 'text-done' : 'text-kon')}>
+              {week.done}/{week.times} minggu ini{week.met && ' · kuota beres'}
+            </p>
+          )}
         </div>
       </div>
       <div className="ml-auto">

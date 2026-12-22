@@ -98,19 +98,18 @@ export function crossedMilestone(before, after) {
  * Snapshot of a day's log state, for comparing before and after a change.
  * @param {{id: string, title: string, actions: {id: string}[]}[]} groups
  * @param {(actionId: string) => boolean} achieved
+ * @param {(actionId: string) => boolean} [optional] optional actions only count once achieved
  */
-export function snapshot(groups, achieved) {
+export function snapshot(groups, achieved, optional = () => false) {
   const done = new Set()
   const fullAspects = new Set()
   let total = 0
   for (const g of groups) {
-    let all = g.actions.length > 0
-    for (const a of g.actions) {
-      total++
-      if (achieved(a.id)) done.add(a.id)
-      else all = false
-    }
-    if (all) fullAspects.add(g.id)
+    const counted = g.actions.filter((a) => achieved(a.id) || !optional(a.id))
+    const hit = counted.filter((a) => achieved(a.id))
+    hit.forEach((a) => done.add(a.id))
+    total += counted.length
+    if (counted.length && hit.length === counted.length) fullAspects.add(g.id)
   }
   return { done, fullAspects, total }
 }

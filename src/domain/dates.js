@@ -44,3 +44,9 @@ export function daysInRange(from, to) {
 
 export const maxDate = (a, b) => (a > b ? a : b)
 export const minDate = (a, b) => (a < b ? a : b)
+
+/** Monday = 0 … Sunday = 6. */
+export const weekdayOf = (date) => (toUtc(date).getUTCDay() + 6) % 7
+
+/** Monday of the week `date` falls in. */
+export const weekStart = (date) => addDays(date, -weekdayOf(date))

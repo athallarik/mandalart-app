@@ -1,7 +1,8 @@
 import { addDays } from '@/domain/dates'
+import { currentSchedule, normalizeSchedule } from '@/domain/schedule'
 
 /**
- * @typedef {{title: string, type: 'numeric'|'boolean'|'milestone', unit?: string, target?: number|null}} ActionDraft
+ * @typedef {{title: string, type: 'numeric'|'boolean'|'milestone', unit?: string, target?: number|null, schedule?: import('@/domain/schedule').Schedule}} ActionDraft
  * @typedef {{title: string, actions: (ActionDraft|null)[]}} AspectDraft
  * @typedef {{goal: string, startDate: string, period: '3m'|'6m'|'1y'|'custom', customEnd: string, aspects: AspectDraft[]}} Draft
  */
@@ -46,6 +47,7 @@ export function periodEnd(start, period, custom) {
 export function validateActionDraft(a) {
   if (!a?.title?.trim()) return null
   if (a.type === 'numeric' && !(Number(a.target) > 0)) return 'Isi target awal untuk aksi angka'
+  if (a.type !== 'milestone' && a.schedule?.kind === 'days' && !a.schedule.days.length) return 'Pilih minimal satu hari'
   return null
 }
 
@@ -95,7 +97,7 @@ export function treeToDraft(tree, today) {
     aspects: tree.aspects.map((a) => ({
       title: a.title ?? '',
       actions: a.actions.map((x) => (x
-        ? { title: x.title, type: x.type, unit: x.unit ?? '', target: x.type === 'numeric' ? x.currentTarget : null }
+        ? { title: x.title, type: x.type, unit: x.unit ?? '', target: x.type === 'numeric' ? x.currentTarget : null, schedule: normalizeSchedule(currentSchedule(x)) }
         : null)),
     })),
   }

@@ -43,9 +43,21 @@ The 9×9 Mandalart is home and brand. Each 3×3 block is a card; cells are round
 
 - A GitHub-style map of the whole period, from the start date to the end date. Days before the start are never drawn, so a new Mandalart has no "Kemarin".
 - Cell colour = share of the day's sheet achieved (5 steps). Future days are outlined only. Today has a terracotta ring, the open day an ink ring.
-- Only the last 7 days (and never before day 1) are clickable; they carry a small terracotta dot. Older days explain themselves on hover: "Hari ke 23 · 12 Des · 12/18 tercapai".
+- Every day from day 1 to today opens its sheet (`/catat?tgl=YYYY-MM-DD`). The last 7 days are editable and carry a small terracotta dot; older sheets are read-only with a "Hanya lihat" strip. Hover text: "Hari ke 23 · 12 Des · 12/18 tercapai".
 - Periods up to 14 weeks get big, numbered cells. On phones the map scrolls and starts at this week.
 - Below the map: "Hari ke N · 3 hari lalu" with ‹ › and "Kembali ke hari ini".
+
+## Schedules
+
+- Every recurring action has a schedule: **Tiap hari** (default), **Hari tertentu**, or **Per minggu** (X times, any day). Set in the same editor everywhere: wizard, "Tambah aksi", "Ubah aksi".
+- *Hari tertentu* actions are absent from other days' sheets. *Per minggu* actions are always there with "2/3 minggu ini"; they add to the tally when done but never block a full sheet.
+- Consistency, streaks, Tunas, target suggestions and the reminder all follow the schedule. Days with nothing scheduled do not break a streak.
+- A change applies from Monday of the current week; older weeks keep the rule they were judged by. Actions from before schedules existed take their first schedule for the past too.
+
+## Note and reminder
+
+- **Catatan harian**: one free-text note closing the day's sheet, same edit window as the sheet. Archived periods list their notes.
+- **Pengingat**: at most one notification a day, only when the sheet is not full, never guilt-tripping. Offered once on Catat, managed in Akun; tapping it opens Catat.
 
 ## Tunas (mascot)
 

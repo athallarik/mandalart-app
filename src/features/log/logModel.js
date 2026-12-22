@@ -1,5 +1,4 @@
 import { addDays } from '@/domain/dates'
-import { isAchieved } from '@/domain/achievement'
 
 export const EDIT_WINDOW = 7
 
@@ -11,29 +10,5 @@ export const isEditable = (date, today, periodStart = null) => date <= today
   && date >= addDays(today, -(EDIT_WINDOW - 1))
   && (!periodStart || date >= periodStart)
 
-/** Aspects with the actions to log on `date`. */
-export function rowsForDate(tree, date) {
-  return tree.aspects
-    .filter((a) => a.title)
-    .map((a) => ({
-      id: a.id,
-      slot: a.position,
-      title: a.title,
-      actions: a.actions.filter((x) => x
-        && x.createdOn <= date
-        && !(x.type === 'milestone' && x.completedOn && x.completedOn < date)),
-    }))
-    .filter((a) => a.actions.length)
-}
-
-export function dailyTally(tree, logsByAction, date) {
-  let achieved = 0
-  let total = 0
-  for (const g of rowsForDate(tree, date)) {
-    for (const a of g.actions) {
-      total++
-      if (isAchieved(a, logsByAction.get(a.id)?.get(date), date)) achieved++
-    }
-  }
-  return { achieved, total }
-}
+/** Every past day of the period can be opened; older ones are read-only. */
+export const isOpenable = (date, today, periodStart) => /^\d{4}-\d{2}-\d{2}$/.test(date ?? '') && date <= today && date >= periodStart

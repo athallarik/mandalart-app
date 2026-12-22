@@ -28,3 +28,6 @@ dist-ssr
 !.env.example
 .transfer
 .superpowers
+
+# kunci pengingat (scripts/setup-reminder.mjs)
+.reminder

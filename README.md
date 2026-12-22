@@ -18,6 +18,7 @@ Stack: Vite + React 19, Supabase (Postgres + Auth + RLS), Tailwind CSS v4, TanSt
    2. `supabase/migrations/0002_rls.sql`
    3. `supabase/migrations/0003_functions.sql`
    4. `supabase/migrations/0004_create_mandalart.sql`
+   5. `supabase/migrations/0005_schedule_notes_reminder.sql`
 3. **Authentication → Sign In / Providers**:
    - Matikan **Allow new users to sign up** (v1 tertutup, hanya untuk yang diundang).
    - Aktifkan **Email**.
@@ -67,6 +68,18 @@ Setelah dibuka di HP, pilih **Add to Home Screen**. Web akan terpasang seperti a
 
 > Catatan free tier: project Supabase gratis di-*pause* kalau 7 hari tidak ada aktivitas. Kalau kamu buka web ini tiap hari, aman.
 
+## Pengingat harian (opsional)
+
+Satu notifikasi sehari pada jam pilihanmu, hanya kalau lembar hari itu belum penuh. Alurnya: Supabase Cron memanggil `/api/remind` di Vercel tiap 5 menit, lalu fungsi itu mengirim notifikasi ke perangkat yang jamnya sudah tiba.
+
+1. Jalankan `npm install`, lalu `npm run setup:reminder -- https://domain-kamu.vercel.app`. Dua file dibuat di folder `.reminder/` (tidak ikut git, jangan dibagikan).
+2. **Vercel → Settings → Environment Variables**: import `.reminder/vercel.env`. Tambahkan juga `SUPABASE_SECRET_KEY` dari Supabase **Project Settings → API Keys → Secret keys**. Kunci ini bisa membaca semua data, jadi simpan sebagai *Secret* dan jangan pernah beri awalan `VITE_`.
+3. **Redeploy**.
+4. **Supabase → SQL Editor**: jalankan isi `.reminder/supabase-cron.sql`.
+5. Buka web di HP. Di iPhone harus dari ikon Home Screen (iOS 16.4+). Lalu **Akun → Pengingat harian**, nyalakan, dan ketuk **Kirim tes**.
+
+Mematikan jadwalnya: `select cron.unschedule('mandalart-pengingat');` di SQL Editor.
+
 ## 4. Membuka untuk umum (nanti, v2)
 
 Arsitekturnya sudah multi-user. Yang perlu ditambah saat membuka pendaftaran:
@@ -90,9 +103,11 @@ src/
   data/             akses Supabase, mapper, hooks TanStack Query
   features/         satu folder per layar/fitur
     auth/  grid/  log/  action/  archive/  settings/  wizard/
+    reminder/       pengingat harian: langganan notifikasi + pengaturannya
     mascot/         Tunas: maskot afirmasi (momen, kalimat acak, mode Aktif/Kalem/Mati)
   dev/              harness visual khusus dev (src/dev/app-harness.html), tidak ikut build
   test/             setup Vitest
+api/                fungsi Vercel: remind.js (pengingat), push-test.js (tombol Kirim tes)
 supabase/           migrasi SQL + test-nya
 docs/               DESIGN.md, PRODUCT.md, spec & plan
 scripts/            screenshot harness + cek RLS (khusus dev)

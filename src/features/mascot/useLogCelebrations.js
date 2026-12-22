@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { isAchieved } from '@/domain/achievement'
+import { isOptional } from '@/domain/schedule'
 import { useMascot } from './mascotContext'
 import { biggest, crossedMilestone, diffMoments, snapshot } from './moments'
-import { gapBefore } from './growth'
 import { hasFlag, setFlag } from './storage'
 
 /**
@@ -13,10 +13,12 @@ import { hasFlag, setFlag } from './storage'
 export function useLogCelebrations({ tree, groups, logsByAction, date, today, growth, ready }) {
   const { celebrate } = useMascot()
   const snap = useMemo(
-    () => snapshot(groups, (id) => {
-      const a = groups.flatMap((g) => g.actions).find((x) => x.id === id)
-      return isAchieved(a, logsByAction.get(id)?.get(date), date)
-    }),
+    () => {
+      const byId = new Map(groups.flatMap((g) => g.actions).map((a) => [a.id, a]))
+      return snapshot(groups,
+        (id) => isAchieved(byId.get(id), logsByAction.get(id)?.get(date), date),
+        (id) => isOptional(byId.get(id), date))
+    },
     [groups, logsByAction, date],
   )
   const prev = useRef(null)
@@ -25,7 +27,7 @@ export function useLogCelebrations({ tree, groups, logsByAction, date, today, gr
     if (!ready || !tree) return
     const key = `${tree.id}:${date}`
     const p = prev.current
-    prev.current = { key, snap, streak: growth.streak, lastActiveBefore: growth.lastActiveBefore }
+    prev.current = { key, snap, streak: growth.streak, gap: growth.gap }
     if (!p || p.key !== key) return
 
     const found = diffMoments(p.snap, snap)
@@ -38,7 +40,7 @@ export function useLogCelebrations({ tree, groups, logsByAction, date, today, gr
         setFlag(`streak:${tree.id}:${n}`)
         found.push({ kind: 'streak', n })
       }
-      if (p.snap.done.size === 0 && gapBefore(p.lastActiveBefore, today) >= 2 && !hasFlag(`comeback:${today}`)) {
+      if (p.snap.done.size === 0 && p.gap >= 2 && !hasFlag(`comeback:${today}`)) {
         setFlag(`comeback:${today}`)
         found.push({ kind: 'comeback' })
       }

@@ -1,4 +1,4 @@
-import { todayInTz } from '@/domain/dates'
+import { todayInTz } from '../domain/dates.js'
 
 const num = (v) => (v == null ? null : Number(v))
 const dateIn = (ts, tz) => (ts ? todayInTz(tz, new Date(ts)) : null)
@@ -16,6 +16,7 @@ export function toAction(row, tz) {
     targetHistory: (row.target_history ?? [])
       .map((h) => ({ target: Number(h.target), effectiveFrom: h.effective_from }))
       .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom)),
+    schedules: [...(row.schedule ?? [])].sort((a, b) => a.from.localeCompare(b.from)),
     createdOn: dateIn(row.created_at, tz),
     completedOn: dateIn(row.completed_at, tz),
     removedOn: dateIn(row.removed_at, tz),

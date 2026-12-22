@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { LogOut, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import supabase from '@/shared/lib/supabase'
+import { signOut } from '@/features/auth/signOut'
 import { Page } from '@/shared/ui/Page'
 import { Section } from '@/shared/ui/Section'
 import { Button } from '@/shared/ui/Button'
@@ -11,6 +11,7 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 import { useDeleteAccount, useProfile, useUpdateProfile } from '@/data/hooks'
 import { Segmented } from '@/shared/ui/Segmented'
 import { Tunas } from '@/features/mascot/Tunas'
+import { ReminderSetting } from '@/features/reminder/ReminderSetting'
 import { useMascot } from '@/features/mascot/mascotContext'
 
 const ID_ZONES = ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']
@@ -76,7 +77,7 @@ function DangerZone() {
         <p className="mt-1 text-sm text-muted">Keluar dari perangkat ini, atau hapus semua datamu.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => supabase.auth.signOut()}><LogOut className="size-4" strokeWidth={1.75} aria-hidden />Keluar</Button>
+        <Button variant="secondary" onClick={signOut}><LogOut className="size-4" strokeWidth={1.75} aria-hidden />Keluar</Button>
         <Button variant="danger" onClick={() => setOpen(true)}><Trash2 className="size-4" strokeWidth={1.75} aria-hidden />Hapus akun</Button>
       </div>
       <Dialog
@@ -125,6 +126,7 @@ export default function SettingsPage() {
     <Page title="Akun" subtitle="Pengaturan" width="max-w-3xl">
       <div className="flex flex-col gap-5">
         {isLoading || !profile ? <Skeleton className="h-72" /> : <ProfileForm key={profile.id + profile.timezone} profile={profile} />}
+        {profile && <ReminderSetting profile={profile} />}
         <MascotSetting />
         <DangerZone />
       </div>

@@ -1,5 +1,5 @@
-import { addDays, daysBetween } from '@/domain/dates'
-import { dailyTally } from './logModel'
+import { addDays, daysBetween, weekStart } from '@/domain/dates'
+import { dailyTally } from '@/domain/sheet'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
@@ -16,11 +16,6 @@ export function heatLevel(achieved, total) {
   return 1
 }
 
-const weekday = (iso) => {
-  const [y, m, d] = iso.split('-').map(Number)
-  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7 // Monday = 0
-}
-
 /**
  * Monday-first weeks covering [start, end]; days outside the period are null.
  * `months` marks the week where each month's label goes.
@@ -28,7 +23,7 @@ const weekday = (iso) => {
 export function periodWeeks(start, end) {
   const weeks = []
   const months = []
-  let d = addDays(start, -weekday(start))
+  let d = weekStart(start)
   let lastMonth = null
   while (d <= end) {
     const week = []
