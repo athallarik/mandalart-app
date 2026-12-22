@@ -10,6 +10,7 @@ import { targetOn } from '@/domain/targets'
 import { bestWeekday } from '@/domain/upcoming'
 import { allActions } from '@/data/mappers'
 import { useActiveMandalart, useLogs, useMandalart, useSuggestions, useToday, useUpsertLog } from '@/data/hooks'
+import { AccountMenu } from '@/app/AccountMenu'
 import { formatDate, formatNumber, formatPct } from '@/shared/lib/format'
 import { useMediaQuery } from '@/shared/lib/useMediaQuery'
 import { Page } from '@/shared/ui/Page'
@@ -129,7 +130,7 @@ export default function ActionDetailPage() {
   const chart = !milestone && (
     <section aria-labelledby="chart">
       <div className="mb-5 flex items-center justify-between gap-3">
-        <h2 id="chart" className="text-[1.125rem] font-bold leading-tight">{numeric ? 'Catatan dibanding target' : 'Hari yang tercapai'}</h2>
+        <h2 id="chart" className="text-[1.125rem] font-bold leading-tight">{numeric ? 'Hasil dibanding target' : 'Hari yang tercapai'}</h2>
         {numeric && <Segmented label="Rentang" size="sm" value={range} onChange={(r) => { pick(null); setRange(r) }}
           options={[{ value: 'recent', label: wide ? '30 hari' : '14 hari' }, { value: 'all', label: 'Periode' }]} />}
       </div>
@@ -170,7 +171,10 @@ export default function ActionDetailPage() {
         <Link to={archivedId ? `/arsip/${archivedId}` : '/grid'} className="-ml-1.5 inline-flex h-11 min-w-0 items-center gap-1 font-bold">
           <ChevronLeft className="size-5 flex-none" aria-hidden /><span className="truncate">{aspect?.title ?? 'Kembali'}</span>
         </Link>
-        {!readOnly && <button type="button" onClick={() => setEditing(true)} className="pressable inline-flex h-11 items-center whitespace-nowrap font-bold underline underline-offset-4">Ubah aksi</button>}
+        <span className="flex flex-none items-center gap-2">
+          {!readOnly && <button type="button" onClick={() => setEditing(true)} className="pressable inline-flex h-11 items-center whitespace-nowrap font-bold underline underline-offset-4">Ubah aksi</button>}
+          <span className="-mr-3 md:hidden"><AccountMenu /></span>
+        </span>
       </div>
 
       <div className="action-columns">

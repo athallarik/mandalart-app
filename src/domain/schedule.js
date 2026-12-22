@@ -57,8 +57,11 @@ export function isScheduled(action, date) {
   return s.kind !== 'days' || s.days.includes(weekdayOf(date))
 }
 
-/** "X times a week" is optional on any single day: it only ever adds to the tally. */
-export const isOptional = (action, date) => action.type !== 'milestone' && scheduleOn(action, date).kind === 'weekly'
+/**
+ * Nothing to finish on this particular day: "X times a week" may wait, and a one-off may take months.
+ * They only ever add to the tally.
+ */
+export const isOptional = (action, date) => action.type === 'milestone' || scheduleOn(action, date).kind === 'weekly'
 
 /**
  * Dates in [from, to] with nothing to do (every action is scheduled for other days).

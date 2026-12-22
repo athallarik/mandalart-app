@@ -18,8 +18,9 @@ import './sheet.css'
 const round2 = (n) => Math.round(n * 100) / 100
 
 /**
- * One action on a sheet: a leaf on the stem. A tap anywhere on the row marks it as reached
- * (a number jumps to its target) and a second tap puts the earlier value back.
+ * One action on a sheet: a leaf on the stem. A tap on the leaf marks it as reached (a number
+ * jumps to its target) and a second tap puts the earlier value back. Yes/no and one-off actions
+ * take that tap anywhere on the row; for a number the rest of the row asks for the exact amount.
  * `week` = progress of an "X times a week" action (see weekProgress), else null.
  * `side` puts the leaf left or right of the stem on phones.
  */
@@ -69,7 +70,7 @@ export function SheetRow({ action, log, week, date, onLog, readOnly, side = 'r',
 
   return (
     <li className={cn('sheet-row', className)} data-side={side} data-hit={highlight || undefined}>
-      <button type="button" className="sheet-tick" onClick={toggle} disabled={readOnly}
+      <button type="button" className="sheet-tick" onClick={toggle} disabled={readOnly} data-leaf={(numeric && !readOnly) || undefined}
         aria-pressed={achieved} aria-label={`${title}, ${status}`} />
       <span className="sheet-leaf" aria-hidden>
         <svg viewBox="0 0 88 56" width="88" height="56">
@@ -133,7 +134,7 @@ function AmountDialog({ action, value, target, onSave, onClose }) {
     <Dialog open onOpenChange={(o) => !o && onClose()} title={action.title} description={`Target ${formatNumber(target)} ${action.unit ?? ''}`}
       footer={<><Link to={`/aksi/${action.id}`} className="mr-auto inline-flex h-11 items-center font-semibold underline underline-offset-4">Detail aksi</Link><Button onClick={save}>Simpan</Button></>}>
       <form onSubmit={save}>
-        <Field label={`Tercatat${action.unit ? ` (${action.unit})` : ''}`} hint="Kosongkan untuk menghapus angkanya.">
+        <Field label={`Tercatat${action.unit ? ` (${action.unit})` : ''}`} hint="Kosongkan untuk menghapus angkanya. Mau langsung penuh? Ketuk daunnya.">
           {({ id, describedBy }) => <TextInput id={id} autoFocus inputMode="decimal" autoComplete="off" enterKeyHint="done" className="tabular" value={text}
             onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value.replace(/[^\d.,]/g, ''))} aria-describedby={describedBy} />}
         </Field>
@@ -155,7 +156,7 @@ function MilestoneDialog({ action, done, onClose }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={done ? 'Batalkan selesai?' : 'Tandai selesai?'}
       description={done ? `“${action.title}” kembali ke daftar harian.` : `“${action.title}” dihitung tercapai dan besok hilang dari daftar harian.`}
-      footer={<><Button variant="ghost" onClick={onClose}>Nanti</Button><Button loading={update.isPending} onClick={() => set(!done)}>{done ? 'Batalkan selesai' : 'Tandai selesai'}</Button></>}>
+      footer={<><Button variant="ghost" onClick={onClose}>Batal</Button><Button loading={update.isPending} onClick={() => set(!done)}>{done ? 'Batalkan selesai' : 'Tandai selesai'}</Button></>}>
       <p className="text-sm text-muted">Bisa diubah lagi kapan saja selama periode berjalan.</p>
     </Dialog>
   )

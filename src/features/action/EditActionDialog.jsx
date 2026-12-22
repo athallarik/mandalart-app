@@ -53,7 +53,7 @@ export function EditActionDialog({ action, today, onClose }) {
   if (confirmDelete) {
     return (
       <Dialog open onOpenChange={(o) => !o && onClose()} title="Hapus aksi ini?"
-        description="Aksi hilang dari grid dan daftar harian. Catatan lamanya tetap ada di arsip periode ini."
+        description="Aksi hilang dari grid dan daftar harian. Riwayatnya tetap ada di arsip periode ini."
         footer={<><Button variant="ghost" onClick={() => setConfirmDelete(false)}>Batal</Button><Button variant="danger" loading={remove.isPending} onClick={doRemove}>Hapus</Button></>}>
         <p className="font-medium">{action.title}</p>
       </Dialog>

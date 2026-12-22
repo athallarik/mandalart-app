@@ -12,7 +12,7 @@ export function Field({ label, hint, error, className, children }) {
   const describedBy = [hintId, errId].filter(Boolean).join(' ') || undefined
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="label text-ink">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
       {children({ id, describedBy, invalid: Boolean(error) })}
       {hint && !error && <p id={hintId} className="text-[0.8125rem] text-muted">{hint}</p>}
       {error && <p id={errId} className="text-[0.8125rem] text-danger" role="alert">{error}</p>}

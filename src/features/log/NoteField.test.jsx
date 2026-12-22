@@ -12,7 +12,7 @@ test('no button while the note is empty and untouched', () => {
 test('the button saves the text as it stands', () => {
   const onSave = vi.fn()
   render(<NoteField {...base} status="dirty" onSave={onSave} />)
-  fireEvent.change(screen.getByLabelText('Catatan hari ini'), { target: { value: 'lancar' } })
+  fireEvent.change(screen.getByLabelText('Jurnal hari ini'), { target: { value: 'lancar' } })
   fireEvent.click(screen.getByRole('button', { name: 'Simpan' }))
   expect(onSave).toHaveBeenCalledWith('lancar')
 })

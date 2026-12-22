@@ -65,6 +65,17 @@ export async function saveAspect(mandalartId, position, title) {
   return data.id
 }
 
+export async function updateGoal(id, goal) {
+  const { error } = await supabase.from('mandalarts').update({ goal: goal.trim() }).eq('id', id)
+  if (error) throw error
+}
+
+/** Deletes the aspect with its actions and everything logged on them (foreign keys cascade). */
+export async function removeAspect(id) {
+  const { error } = await supabase.from('aspects').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function createAction(aspectId, { position, title, type, unit, target, schedule }, today) {
   const { data, error } = await supabase.rpc('create_action', {
     p_aspect_id: aspectId, p_position: position, p_title: title.trim(), p_type: type,

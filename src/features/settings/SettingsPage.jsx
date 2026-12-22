@@ -13,6 +13,7 @@ import { Segmented } from '@/shared/ui/Segmented'
 import { TunasPot } from '@/features/mascot/TunasPot'
 import { ReminderSetting } from '@/features/reminder/ReminderSetting'
 import { useMascot } from '@/features/mascot/mascotContext'
+import { MODES } from '@/features/mascot/modes'
 
 const ID_ZONES = ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']
 const ZONE_LABEL = { 'Asia/Jakarta': 'WIB — Asia/Jakarta', 'Asia/Makassar': 'WITA — Asia/Makassar', 'Asia/Jayapura': 'WIT — Asia/Jayapura' }
@@ -84,7 +85,7 @@ function DangerZone() {
         open={open}
         onOpenChange={(o) => { setOpen(o); setConfirm('') }}
         title="Hapus akun?"
-        description="Semua Mandalart, catatan, dan arsip kamu akan hilang permanen. Ini tidak bisa dibatalkan."
+        description="Semua Mandalart, riwayat, jurnal, dan arsip kamu akan hilang permanen. Ini tidak bisa dibatalkan."
         footer={<>
           <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
           <Button variant="danger" disabled={confirm !== 'HAPUS'} loading={del.isPending} onClick={run}>Hapus permanen</Button>
@@ -99,7 +100,7 @@ function DangerZone() {
 }
 
 const MASCOT_HINT = {
-  on: 'Karakter bergerak tiap kamu mencapai sesuatu atau mengetuknya. Konfeti cuma saat lembar penuh.',
+  on: 'Karakter bergerak tiap kamu mencapai sesuatu atau mengetuknya. Konfeti cuma saat semua aksi hari itu tercapai.',
   calm: 'Geraknya kecil, tanpa konfeti.',
   off: 'Semua diam. Muka, daun, dan teksnya tetap ikut progresmu.'
 }
@@ -111,8 +112,7 @@ function MascotSetting() {
       <div className="flex flex-wrap items-center gap-4">
         <TunasPot face="happy" className="h-[53px] w-14" onPoke={() => celebrate('action')} label="Coba gerak karakter" />
         <div className="flex min-w-56 flex-1 flex-col gap-2">
-          <Segmented label="Gerak karakter" value={mode} onChange={setMode} className="self-start"
-            options={[{ value: 'on', label: 'Aktif' }, { value: 'calm', label: 'Kalem' }, { value: 'off', label: 'Mati' }]} />
+          <Segmented label="Gerak karakter" value={mode} onChange={setMode} className="self-start" options={MODES} />
           <p className="text-[0.8125rem] text-muted">{MASCOT_HINT[mode]} Disimpan di perangkat ini.</p>
         </div>
       </div>

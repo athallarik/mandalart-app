@@ -16,12 +16,12 @@ import { ArchiveDialog } from '@/features/archive/ArchiveDialog'
 import { useSheetMascot } from '@/features/log/useSheetMascot'
 import { growthOf } from '@/features/mascot/growth'
 import { AspectPanel } from './AspectPanel'
-import { AddActionDialog, AspectTitleDialog } from './GridDialogs'
+import { AddActionDialog, AspectDialog, GoalDialog } from './GridDialogs'
 import { MandalartGrid } from './MandalartGrid'
 import { SuggestionBanner } from './SuggestionBanner'
 import { ZoomGrid } from './ZoomGrid'
 import { buildGridModel } from './gridModel'
-import { LOG_WINDOW_DAYS } from './layout'
+import { LOG_WINDOW_DAYS, leafLegend } from './layout'
 import './grid.css'
 
 export default function HomePage() {
@@ -71,7 +71,7 @@ export default function HomePage() {
       requestAnimationFrame(() => document.querySelector(`[data-action="${cell.action.id}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }))
     },
     onAddAction: (a, s) => setDialog({ kind: 'add-action', aspect: a, slot: s }),
-    onAddAspect: (s) => setDialog({ kind: 'aspect-title', slot: s }),
+    onAddAspect: (s) => setDialog({ kind: 'aspect', slot: s }),
   }
 
   return (
@@ -80,7 +80,10 @@ export default function HomePage() {
         <header className="grid-top">
           <div className="min-w-0 flex-1">
             <h1 className="text-[1.375rem] font-bold leading-[1.12] text-balance [overflow-wrap:anywhere] md:text-[1.625rem]">{tree.goal}</h1>
-            <p className="mt-1 text-[0.9375rem] text-muted">{left >= 0 ? `${left} hari lagi, sampai ${formatDate(tree.periodEnd)}` : `Berakhir ${formatDate(tree.periodEnd)}`}</p>
+            <div className="flex flex-wrap items-center gap-x-4 text-[0.9375rem] text-muted">
+              <p>{left >= 0 ? `${left} hari lagi, sampai ${formatDate(tree.periodEnd)}` : `Berakhir ${formatDate(tree.periodEnd)}`}</p>
+              {!over && <button type="button" onClick={() => setDialog({ kind: 'goal' })} className="pressable inline-flex h-11 items-center underline underline-offset-4 hover:text-ink">Ubah tujuan</button>}
+            </div>
           </div>
           <span className="md:hidden"><AccountMenu /></span>
         </header>
@@ -100,15 +103,17 @@ export default function HomePage() {
       </div>
       {!over && (
         <AspectPanel aspect={aspect} todayIds={new Set(groups.flatMap((g) => g.actions).map((a) => a.id))} logsByAction={logs.byAction} today={today} onLog={save}
-          highlight={picked.action} line={tunas.line} onRename={(a) => setDialog({ kind: 'aspect-title', slot: a.slot, initial: a.title })}>
-          {full && <p className="mx-3 mt-3 text-[0.9375rem] text-muted">Daun makin besar dan gelap, makin konsisten 7 hari ini.</p>}
+          highlight={picked.action} line={tunas.line} onEdit={(a) => setDialog({ kind: 'aspect', slot: a.slot, aspect: a })}>
+          {full && <p className="mx-3 mt-3 text-[0.9375rem] text-muted">{leafLegend('dalam 7 hari')}</p>}
           <button type="button" onClick={() => setDialog({ kind: 'archive', early: true })} className="pressable mx-3 mt-4 inline-flex h-11 items-center text-[0.9375rem] text-muted underline underline-offset-4 hover:text-ink">Akhiri periode lebih awal</button>
         </AspectPanel>
       )}
 
       {dialog?.kind === 'archive' && <ArchiveDialog tree={tree} early={dialog.early} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'add-action' && <AddActionDialog target={dialog} today={today} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'aspect-title' && <AspectTitleDialog mandalartId={tree.id} slot={dialog.slot} initial={dialog.initial} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'aspect' && <AspectDialog mandalartId={tree.id} slot={dialog.slot} aspect={dialog.aspect} onClose={() => setDialog(null)}
+        onRemoved={() => { setZoomed(null); setPicked({ aspect: null, action: null }) }} />}
+      {dialog?.kind === 'goal' && <GoalDialog tree={tree} onClose={() => setDialog(null)} />}
     </main>
   )
 }

@@ -9,7 +9,7 @@ const KINDS = [
   { value: 'weekly', label: 'Per minggu' },
 ]
 const HINT = {
-  daily: 'Muncul dan dihitung di lembar setiap hari.',
+  daily: 'Muncul dan dihitung setiap hari.',
   days: 'Hanya muncul dan dihitung di hari yang dipilih.',
   weekly: 'Harinya bebas. Selalu muncul, tapi tidak wajib di hari tertentu.',
 }
@@ -23,7 +23,7 @@ export function SchedulePicker({ value, onChange, note }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="label text-ink" aria-hidden>Jadwal</p>
+      <p className="text-sm font-medium" aria-hidden>Jadwal</p>
       <Segmented label="Jadwal" size="sm" value={s.kind} options={KINDS} onChange={(kind) => kind !== s.kind && onChange(START[kind])}
         className="w-full [&>button]:flex-1 [&>button]:px-2 sm:w-fit sm:[&>button]:flex-none sm:[&>button]:px-3.5" />
       {s.kind === 'days' && (

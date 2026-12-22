@@ -1,7 +1,10 @@
-/* A sheet row: the leaf sits on the stem, the whole row is one tap target, and the number
-   and the +/- buttons sit above it. Phones alternate leaves left and right of the stem. */
+/* A sheet row: the leaf sits on the stem and the whole row is one tap target. For a number only
+   the leaf ticks; its name and amount open exact entry, and the +/- buttons sit beside them. Phones alternate leaves left and right of the stem. */
 .sheet-row { position: relative; display: flex; align-items: center; min-height: 64px; padding-right: 12px; }
 .sheet-tick { position: absolute; inset: 0; }
+/* a number: only the leaf jumps to the target */
+.sheet-tick[data-leaf] { right: auto; width: 88px; }
+.sheet-compact .sheet-tick[data-leaf] { width: 52px; }
 .sheet-tick:disabled { cursor: default; }
 .sheet-tick:focus-visible { outline-offset: -3px; border-radius: 12px; }
 .sheet-leaf, .sheet-text { pointer-events: none; }
@@ -15,13 +18,13 @@
 .sheet-row[data-side='l'] .sheet-check { transform: translate(23px, 28px); }
 .sheet-check path { fill: none; stroke: var(--surface); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 90ms linear; }
 .sheet-check path[data-on] { opacity: 1; transition-delay: 70ms; }
-.sheet-text { flex: 1; min-width: 0; padding: 8px 0 8px 4px; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: flex-start; }
+.sheet-text { position: relative; align-self: stretch; justify-content: center; flex: 1; min-width: 0; padding: 8px 0 8px 4px; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: flex-start; }
 .sheet-title { font-weight: 600; line-height: 1.22; }
 .sheet-value { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-muted); text-align: left; }
 .sheet-value b { color: var(--ink); font-weight: 700; }
-/* the number opens exact entry; its hit area reaches past the text to the row's edge */
-.sheet-edit { position: relative; pointer-events: auto; }
-.sheet-edit::after { content: ''; position: absolute; inset: -6px -14px -18px -6px; }
+/* the number opens exact entry; its hit area covers the name too */
+.sheet-edit { pointer-events: auto; }
+.sheet-edit::after { content: ''; position: absolute; inset: 0; }
 .sheet-edit b { text-decoration: underline dotted 1.5px var(--ink-muted); text-underline-offset: 3px; }
 .sheet-steps { position: relative; display: flex; flex: none; }
 .round-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; }
@@ -48,6 +51,22 @@
 .catat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 18px 2px 92px; font-size: 0.9375rem; color: var(--ink-muted); }
 .catat-head h2 { min-width: 0; overflow-wrap: anywhere; }
 .catat-head span { white-space: nowrap; }
+/* an aspect grows on its own limb, which starts at the stem */
+.catat-cabang { position: relative; align-items: flex-start; padding: 16px 18px 43px 92px; color: var(--ink); font-weight: 700; }
+.catat-cabang h2 { font-size: 1.1875rem; font-weight: 800; line-height: 1.2; }
+.dahan { position: absolute; left: 40px; right: 30px; bottom: 1px; height: 36px; pointer-events: none; }
+.dahan > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.dahan > .dahan-daun, .dahan > .dahan-ujung { width: 1px; height: 1px; }
+.dahan > .dahan-ujung { left: 100%; top: 8px; }
+.dahan-isi { transition: clip-path 260ms var(--ease-out); }
+.dahan-daun path { opacity: 0; transform: scale(0.4); transition: transform 180ms var(--ease-out), opacity 120ms; }
+.dahan[data-full] .dahan-daun path { opacity: 1; transform: none; transition: transform 300ms cubic-bezier(0.34, 1.5, 0.64, 1) var(--tunda, 120ms), opacity 120ms var(--tunda, 120ms); }
+.dahan-daun:nth-of-type(4) { --tunda: 165ms; }
+.dahan-daun:nth-of-type(5) { --tunda: 200ms; }
+.dahan-daun:nth-of-type(6) { --tunda: 225ms; }
+.dahan-daun:nth-of-type(7) { --tunda: 245ms; }
+[data-tunas='off'] .dahan-isi, [data-tunas='off'] .dahan-daun path { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .dahan-isi, .dahan-daun path { transition: none !important; } }
 .stem { position: absolute; left: 37px; top: 0; bottom: 0; width: 14px; overflow: hidden; }
 .stem svg { position: absolute; left: 0; bottom: 0; }
 .stem-mask { position: absolute; inset: 0; overflow: hidden; }
@@ -99,11 +118,16 @@
   .catat .sheet-row .sheet-check { transform: translate(65px, 28px); }
   .catat-head { padding: 14px 24px 2px 56px; justify-content: flex-start; }
   .catat-side[data-left] .catat-head { padding: 14px 56px 2px 24px; flex-direction: row-reverse; }
+  .catat-cabang { padding: 14px 24px 41px 56px; }
+  .catat-side[data-left] .catat-cabang { padding: 14px 56px 41px 24px; }
+  .dahan { left: -4px; right: 26px; }
+  .catat-side[data-left] .dahan { left: 26px; right: -4px; transform: scaleX(-1); }
   .catat-side[data-left] .sheet-row { flex-direction: row-reverse; }
   .catat-side[data-left] .sheet-steps { flex-direction: row-reverse; }
   .catat-side[data-left] .sheet-text { align-items: flex-end; text-align: right; }
   .catat-side[data-left] .sheet-value { text-align: right; }
-  .catat-side[data-left] .sheet-edit::after { inset: -6px -6px -14px -14px; }
+  .catat .sheet-tick[data-leaf] { width: 52px; }
+  .catat-side[data-left] .sheet-tick[data-leaf] { right: 0; left: auto; }
   .catat-side[data-left] .sheet-leaf svg { left: 8px; }
   .catat-side[data-left] .sheet-row .sheet-flip { transform: scaleX(-1); }
   .catat-side[data-left] .sheet-row .sheet-check { transform: translate(23px, 28px); }
@@ -158,6 +182,8 @@
   .catat-head { min-height: 44px; }
   .catat-side[data-left] .catat-head { padding: 14px 56px 6px 0; }
   .catat-side:not([data-left]) .catat-head { padding: 14px 0 6px 56px; }
+  .catat-side[data-left] .catat-cabang, .catat-side:not([data-left]) .catat-cabang { min-height: 0; padding-top: 8px; padding-bottom: 34px; }
+  .catat-side .catat-cabang + ul > .sheet-row:first-child::before { display: none; }
   .catat-pause { padding-bottom: 0; }
   .catat-pause .catat-later { flex: none; }
   .catat-head h2 { font-weight: 700; color: var(--ink); }

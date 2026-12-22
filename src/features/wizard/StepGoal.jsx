@@ -1,7 +1,7 @@
 export function StepGoal({ draft, setDraft, error }) {
   return (
     <div className="flex flex-col gap-3">
-      <label htmlFor="goal" className="label">Tujuan utama</label>
+      <label htmlFor="goal" className="text-sm font-medium">Tujuan utama</label>
       <textarea
         id="goal"
         rows={3}

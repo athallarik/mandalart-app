@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const auth = { signInWithPassword: vi.fn(), signInWithOtp: vi.fn(), signInWithOAuth: vi.fn() }
+const auth = { signInWithPassword: vi.fn(), signInWithOtp: vi.fn() }
 vi.mock('@/shared/lib/supabase', () => ({ default: { auth } }))
 vi.mock('@/shared/lib/session', () => ({ useSession: () => ({ session: null }) }))
 const { default: LoginPage } = await import('./LoginPage')
@@ -18,7 +18,6 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   auth.signInWithPassword.mockResolvedValue({ error: null })
   auth.signInWithOtp.mockResolvedValue({ error: null })
-  auth.signInWithOAuth.mockResolvedValue({ error: null })
 })
 
 describe('LoginPage', () => {
@@ -105,9 +104,8 @@ describe('LoginPage', () => {
     expect(await screen.findByText('Web ini masih tertutup')).toBeInTheDocument()
   })
 
-  test('Google sign-in is still there', () => {
+  test('offers only the ways in that work: password and email link', () => {
     show()
-    fireEvent.click(screen.getByRole('button', { name: 'Masuk dengan Google' }))
-    expect(auth.signInWithOAuth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: window.location.origin } })
+    expect(screen.queryByRole('button', { name: /google/i })).toBeNull()
   })
 })

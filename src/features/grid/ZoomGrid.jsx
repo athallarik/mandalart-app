@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { useMascot } from '@/features/mascot/mascotContext'
+import { leafLegend } from './layout'
 import { AspectCells, CoreCells } from './MandalartGrid'
 
 /** Phones and tablets: the aspects first; tapping one opens its block from that cell. */
-export function ZoomGrid({ model, zoomed, setZoomed, selected, selectedAction, pot, readOnly, onAction, onAspect, onAddAction, onAddAspect }) {
+export function ZoomGrid({ model, zoomed, setZoomed, selected, selectedAction, pot, readOnly, onAction, onAspect, onAddAction, onAddAspect, span = 'dalam 7 hari' }) {
   const { strength } = useMascot()
   const block = useRef(null)
   const last = useRef(zoomed)
@@ -37,7 +38,7 @@ export function ZoomGrid({ model, zoomed, setZoomed, selected, selectedAction, p
       <div className="flex min-h-11 items-center px-1">
         {aspect
           ? <button type="button" onClick={() => setZoomed(null)} className="pressable -ml-1.5 inline-flex h-11 items-center gap-1 pr-3 font-bold"><ChevronLeft className="size-5" aria-hidden />Semua aspek</button>
-          : <p className="py-2 text-[0.9375rem] leading-snug text-muted">Daun makin besar dan gelap, makin konsisten. Ketuk aspek untuk lihat aksinya.</p>}
+          : <p className="py-2 text-[0.9375rem] leading-snug text-muted">{leafLegend(span)} Ketuk aspek untuk lihat aksinya.</p>}
       </div>
     </div>
   )

@@ -22,7 +22,7 @@ describe('statusLine', () => {
     expect(line(10, 10, { isToday: false })).toBe('Lembar ini penuh.')
   })
   it('says when a sheet is locked', () => {
-    expect(line(2, 10, { readOnly: true })).toBe('Lembar lama. Cuma bisa dilihat.')
+    expect(line(2, 10, { readOnly: true })).toBe('Sudah lewat 7 hari. Cuma bisa dilihat.')
   })
   it('sends someone without actions to the grid', () => {
     expect(line(0, 0, { hasActions: false })).toContain('Grid')

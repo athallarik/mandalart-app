@@ -23,7 +23,7 @@ function Tip({ active, payload, unit }) {
 export function StepChart({ series, unit }) {
   const ticks = series.length > 12 ? series.filter((_, i) => i % Math.ceil(series.length / 6) === 0).map((p) => p.date) : undefined
   return (
-    <div className="h-64 w-full" role="img" aria-label={`Grafik target dan catatan harian dalam ${unit ?? ''}`}>
+    <div className="h-64 w-full" role="img" aria-label={`Grafik target dan hasil harian dalam ${unit ?? ''}`}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
           <CartesianGrid vertical={false} stroke="var(--rule)" />

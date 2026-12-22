@@ -6,9 +6,8 @@ import { signOut } from '@/features/auth/signOut'
 import { cn } from '@/shared/lib/cn'
 import { useProfile } from '@/data/hooks'
 import { useMascot } from '@/features/mascot/mascotContext'
-
-const MODE_LABEL = { on: 'Aktif', calm: 'Kalem', off: 'Mati' }
-const NEXT_MODE = { on: 'calm', calm: 'off', off: 'on' }
+import { MODES } from '@/features/mascot/modes'
+import { Segmented } from '@/shared/ui/Segmented'
 
 /** Avatar button with the rarely used things: account settings, mascot mode, sign out. */
 export function AccountMenu() {
@@ -32,10 +31,10 @@ export function AccountMenu() {
             {profile?.email && <p className="truncate text-xs text-muted">{profile.email}</p>}
           </div>
           <Link to="/pengaturan" onClick={() => setOpen(false)} className={item}>Akun & pengaturan</Link>
-          <button type="button" onClick={() => setMode(NEXT_MODE[mode])} className={item} aria-label={`Gerak karakter: ${MODE_LABEL[mode]}. Ganti mode`}>
-            Gerak karakter
-            <span className={cn('ml-auto text-xs font-semibold', mode === 'off' ? 'text-muted' : 'text-done')}>{MODE_LABEL[mode]}</span>
-          </button>
+          <div className="px-3 pb-2 pt-1.5">
+            <p className="mb-1.5 text-sm font-semibold" aria-hidden>Gerak karakter</p>
+            <Segmented label="Gerak karakter" size="sm" value={mode} options={MODES} onChange={setMode} className="flex w-full [&>button]:flex-1 [&>button]:px-1" />
+          </div>
           <button type="button" onClick={signOut} className={cn(item, 'text-danger')}>Keluar</button>
         </Popover.Content>
       </Popover.Portal>

@@ -48,7 +48,7 @@ export function PeriodSheet({ days, start, end, today, selected, noted, stats, l
           )
         })}
       </div>
-      <p className="mt-3 text-[0.9375rem] text-muted">Makin hijau, makin penuh. Titik berarti ada catatan. Tujuh hari terakhir masih bisa diubah, sisanya cuma dilihat.</p>
+      <p className="mt-3 text-[0.9375rem] text-muted">Satu lembar itu satu hari: makin gelap, makin penuh. Titik berarti ada jurnal. Tujuh hari terakhir masih bisa diubah, sisanya cuma bisa dilihat.</p>
     </Dialog>
   )
 }

@@ -8,8 +8,8 @@ import { useUpdateProfile } from '@/data/hooks'
 import { useReminder } from './useReminder'
 
 const BLOCKED = {
-  unconfigured: 'Pengingat belum disiapkan di server. Langkahnya ada di README bagian Pengingat.',
-  install: 'Di iPhone, pasang dulu web ini: buka di Safari, ketuk Share, lalu Add to Home Screen. Buka dari ikonnya, dan pengingat bisa dinyalakan di sini.',
+  unconfigured: 'Pengingat belum tersedia untuk sekarang.',
+  install: 'Di iPhone, pasang dulu web ini: buka di Safari, ketuk Bagikan, lalu Tambah ke Layar Utama. Buka dari ikonnya, dan pengingat bisa dinyalakan di sini.',
   unsupported: 'Browser ini tidak mendukung notifikasi. Coba Chrome, Edge, atau pasang web ini di HP.',
   denied: 'Notifikasi untuk web ini diblokir. Izinkan lewat pengaturan HP atau browser, lalu buka lagi halaman ini.',
 }
@@ -30,13 +30,13 @@ export function ReminderSetting({ profile }) {
       {BLOCKED[r.support] ? <p className="text-sm text-muted">{BLOCKED[r.support]}</p> : (
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-4">
-            <p className="min-w-0 flex-1 text-sm text-muted">Satu notifikasi sehari kalau lembarmu belum penuh. Kalau sudah penuh, nggak ada notifikasi.</p>
+            <p className="min-w-0 flex-1 text-sm text-muted">Satu notifikasi sehari kalau masih ada aksi yang belum tercapai. Kalau sudah semua, nggak ada notifikasi.</p>
             <Switch label="Pengingat di perangkat ini" checked={r.on} disabled={r.busy || r.loading} onChange={(on) => (on ? r.enable() : r.disable())} />
           </div>
           {r.on && (
             <div className="flex flex-wrap items-end gap-3 border-t border-dashed border-rule pt-4">
               <label className="flex flex-col gap-1.5">
-                <span className="label text-ink">Jam</span>
+                <span className="text-sm font-medium">Jam</span>
                 <select className={cn(inputClass, 'w-32 tabular')} value={profile.reminderTime} disabled={update.isPending} onChange={(e) => setTime(e.target.value)}>
                   {REMINDER_TIMES.map((t) => <option key={t}>{t}</option>)}
                 </select>

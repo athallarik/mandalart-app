@@ -41,7 +41,7 @@ function Item({ label, value, unit, text, note }) {
       <dt className="label text-muted">{label}</dt>
       {text
         ? <dd className="mt-2 text-lg font-bold leading-tight">{text}</dd>
-        : <dd className="mt-2 flex items-baseline gap-1"><span className="numeral text-[2.25rem]">{String(value).padStart(2, '0')}</span><span className="label text-muted">{unit}</span></dd>}
+        : <dd className="mt-2 flex items-baseline gap-1"><span className="numeral text-[2.25rem]">{value}</span><span className="label text-muted">{unit}</span></dd>}
       {note && <dd className="numeral mt-1 text-[1.125rem] text-muted">{note}</dd>}
     </div>
   )

@@ -31,7 +31,7 @@ test('rowsForDate on the completion day still shows the milestone', () => {
   expect(rowsForDate(tree, '2026-12-10')[0].actions.map((a) => a.id)).toEqual(['a', 'm', 'n'])
 })
 test('dailyTally counts achieved over shown actions', () => {
-  expect(dailyTally(tree, logs, '2026-12-14')).toEqual({ achieved: 1, total: 2 })
+  expect(dailyTally(tree, logs, '2026-12-14')).toEqual({ achieved: 1, total: 1 })
 })
 
 test('isOpenable: any day from the period start to today', () => {
@@ -98,5 +98,18 @@ describe('describeSheet', () => {
     const s = describeSheet(groups, done('tidur'), '2026-12-22')
     expect(s.tally).toEqual({ achieved: 1, total: 2 })
     expect(s.openTitles).toEqual(['minum'])
+  })
+})
+
+describe('one-off actions', () => {
+  const day = '2026-12-14'
+  const groups = (completedOn) => [{ id: 'x', title: 'Skill', actions: [act('a'), act('m', { type: 'milestone', completedOn })] }]
+  it('do not hold a sheet open while they are still ahead', () => {
+    const s = describeSheet(groups(null), logs, day)
+    expect(s.tally).toEqual({ achieved: 1, total: 1 })
+    expect(s.openTitles).toEqual([])
+  })
+  it('count on the day they are finished', () => {
+    expect(describeSheet(groups(day), logs, day).tally).toEqual({ achieved: 2, total: 2 })
   })
 })

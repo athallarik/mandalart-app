@@ -7,7 +7,7 @@ import { allActions } from './mappers'
 import { deleteAccount, fetchProfile, updateProfile } from './profile'
 import {
   archiveMandalart, createAction, createMandalart, fetchActiveMandalart, fetchArchivedMandalarts,
-  fetchMandalart, removeAction, saveAspect, setSchedule, setTarget, updateAction,
+  fetchMandalart, removeAction, removeAspect, saveAspect, setSchedule, setTarget, updateAction, updateGoal,
 } from './mandalart'
 import { fetchLogs, indexLogs, upsertLog } from './logs'
 import { createLogSaver } from './logSaver'
@@ -80,7 +80,7 @@ const SAVERS = {
     upsert: upsertLog,
     delay: 400,
     onError: (qc) => {
-      toast.error('Catatan gagal disimpan. Cek koneksi lalu coba lagi.')
+      toast.error('Belum tersimpan. Cek koneksi lalu coba lagi.')
       qc.invalidateQueries({ queryKey: ['logs'] })
     },
   },
@@ -95,7 +95,7 @@ const SAVERS = {
     },
     onError: (_, { actionId: id, date }) => {
       setNoteStatus(id, date, 'error')
-      toast.error('Catatan belum terkirim. Teksnya aman di perangkat ini, nanti dikirim lagi.', { id: 'note-failed' })
+      toast.error('Jurnal belum terkirim. Teksnya aman di perangkat ini, nanti dikirim lagi.', { id: 'note-failed' })
     },
   },
 }
@@ -220,6 +220,8 @@ function useInvalidatingMutation(mutationFn, keys = [['mandalart'], ['suggestion
 
 export const useCreateMandalart = () => useInvalidatingMutation(({ draft, today }) => createMandalart(draft, today))
 export const useSaveAspect = () => useInvalidatingMutation(({ mandalartId, position, title }) => saveAspect(mandalartId, position, title))
+export const useRemoveAspect = () => useInvalidatingMutation((id) => removeAspect(id))
+export const useUpdateGoal = () => useInvalidatingMutation(({ id, goal }) => updateGoal(id, goal))
 export const useCreateAction = () => useInvalidatingMutation(({ aspectId, action, today }) => createAction(aspectId, action, today))
 export const useUpdateAction = () => useInvalidatingMutation(({ id, patch }) => updateAction(id, patch))
 export const useRemoveAction = () => useInvalidatingMutation((id) => removeAction(id))

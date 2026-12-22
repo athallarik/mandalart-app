@@ -14,7 +14,7 @@ export const FACE = { rest: 'sleepy', idle: 'sleepy', going: 'smile', almost: 'h
  * @param {{tally: {achieved: number, total: number}, aspects: {title: string, achieved: number, total: number}[], openTitles: string[], isToday: boolean, readOnly: boolean, hasActions: boolean}} p
  */
 export function statusLine({ tally, aspects, openTitles, isToday, readOnly, hasActions = true }) {
-  if (readOnly) return 'Lembar lama. Cuma bisa dilihat.'
+  if (readOnly) return 'Sudah lewat 7 hari. Cuma bisa dilihat.'
   const state = stateOf(tally)
   if (state === 'rest') return hasActions ? 'Nggak ada yang wajib di hari ini.' : 'Belum ada aksi. Tambah satu dari Grid.'
   if (state === 'idle') return isToday ? 'Siap kapan pun kamu mulai.' : 'Masih bisa diisi sampai 7 hari.'

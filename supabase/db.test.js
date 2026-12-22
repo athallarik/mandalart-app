@@ -183,6 +183,24 @@ describe('schedules', () => {
   })
 })
 
+describe('deleting an aspect', () => {
+  test('takes its actions, logs and targets along, and nobody else can do it', async () => {
+    const { asp, act } = await as(B, async () => {
+      const m = (await q(`select id from mandalarts where status = 'active'`)).rows[0].id
+      const asp = (await q(`insert into aspects (mandalart_id, position, title) values ($1, 7, 'Sementara') returning id`, [m])).rows[0].id
+      const act = (await q(`select (create_action($1, 0, 'Lari', 'numeric', 'km', 2, '2026-12-14')).id as id`, [asp])).rows[0].id
+      await q(`insert into logs (action_id, log_date, value) values ($1, '2026-12-14', 2)`, [act])
+      return { asp, act }
+    })
+    await as(A, () => q(`delete from aspects where id = $1`, [asp]))
+    expect((await q(`select id from aspects where id = $1`, [asp])).rows).toHaveLength(1)
+    await as(B, () => q(`delete from aspects where id = $1`, [asp]))
+    for (const sql of [`select id from actions where id = $1`, `select id from logs where action_id = $1`, `select id from target_history where action_id = $1`]) {
+      expect((await q(sql, [act])).rows).toHaveLength(0)
+    }
+  })
+})
+
 describe('notes and push subscriptions', () => {
   test('one note per day; private to its owner', async () => {
     const m = await as(A, async () => (await q(`select id from mandalarts where status = 'active'`)).rows[0].id)

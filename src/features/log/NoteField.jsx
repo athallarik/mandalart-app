@@ -17,15 +17,15 @@ export function NoteField({ value: initial, status = 'idle', onChange, onSave, r
   if (readOnly) {
     return (
       <div className={cn(card && 'note-card')}>
-        <p className="font-bold">Catatan</p>
-        <p className={cn('mt-1 whitespace-pre-wrap break-words', card ? 'min-h-0 overflow-y-auto' : short && 'max-h-12 overflow-y-auto')}>{value || <span className="text-muted">Nggak ada catatan di hari itu.</span>}</p>
+        <p className="font-bold">Jurnal</p>
+        <p className={cn('mt-1 whitespace-pre-wrap break-words', card ? 'min-h-0 overflow-y-auto' : short && 'max-h-12 overflow-y-auto')}>{value || <span className="text-muted">Nggak ada jurnal di hari itu.</span>}</p>
       </div>
     )
   }
   return (
     <div className={cn(card && 'note-card')}>
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="font-bold">Catatan hari ini</label>
+        <label htmlFor={id} className="font-bold">Jurnal hari ini</label>
         {(value || status !== 'idle') && <SaveButton status={status} onClick={() => onSave(value)} />}
       </div>
       <textarea id={id} value={value} maxLength={MAX} rows={short ? 1 : 2} disabled={loading} placeholder="Opsional, satu kalimat juga cukup"

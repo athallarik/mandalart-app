@@ -27,7 +27,7 @@ export function stepOf(target) {
   return [5, 2, 1].map((m) => m * tens).find((s) => s <= raw)
 }
 
-const HEAD = 40
+const HEAD = 76 // the aspect's name and its limb
 const ROW = 58
 
 const heightOf = (list) => list.reduce((n, g) => n + HEAD + g.actions.length * ROW, 0)

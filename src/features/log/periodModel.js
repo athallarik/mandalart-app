@@ -84,4 +84,4 @@ export function monthCells(month) {
 export const LEVEL_BG = ['bg-level-0', 'bg-level-1', 'bg-level-2', 'bg-level-3', 'bg-level-4']
 
 /** A day of the map in words. */
-export const dayLabel = (day, noted) => `${formatShortDate(day.date)}, hari ke ${day.dayNo}, ${day.achieved} dari ${day.total} tercapai${noted ? ', ada catatan' : ''}`
+export const dayLabel = (day, noted) => `${formatShortDate(day.date)}, hari ke ${day.dayNo}, ${day.achieved} dari ${day.total} tercapai${noted ? ', ada jurnal' : ''}`

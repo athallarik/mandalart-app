@@ -6,7 +6,7 @@ import { SheetRow } from '@/features/log/SheetRow'
 import { TunasLine } from '@/features/log/TunasLine'
 
 /** The chosen aspect: log today's actions right here, or open one. */
-export function AspectPanel({ aspect, todayIds, logsByAction, today, onLog, highlight, line, onRename, children }) {
+export function AspectPanel({ aspect, todayIds, logsByAction, today, onLog, highlight, line, onEdit, children }) {
   const actions = aspect ? aspect.actions.filter((c) => c.action) : []
   const { achieved, total } = tallyOf(actions.map((c) => c.action).filter((a) => todayIds.has(a.id)), logsByAction, today)
   return (
@@ -18,7 +18,7 @@ export function AspectPanel({ aspect, todayIds, logsByAction, today, onLog, high
               <h2 className="min-w-0 text-[1.375rem] font-bold leading-tight [overflow-wrap:anywhere]">{aspect.title}</h2>
               <span className="whitespace-nowrap text-[0.9375rem] text-muted tabular">{total > 0 && `${achieved} dari ${total}`}</span>
             </div>
-            <button type="button" onClick={() => onRename(aspect)} className="pressable mx-3 inline-flex h-11 items-center text-[0.9375rem] text-muted underline underline-offset-4 hover:text-ink">Ubah nama</button>
+            <button type="button" onClick={() => onEdit(aspect)} className="pressable mx-3 inline-flex h-11 items-center text-[0.9375rem] text-muted underline underline-offset-4 hover:text-ink">Ubah aspek</button>
           </>
         )}
         {aspect && !actions.length && <p className="border-t border-rule px-3 py-4">Belum ada aksi di sini. Ketuk kotak bertanda tambah di grid.</p>}

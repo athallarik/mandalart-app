@@ -22,7 +22,6 @@ Stack: Vite + React 19, Supabase (Postgres + Auth + RLS), Tailwind CSS v4, TanSt
 3. **Authentication → Sign In / Providers**:
    - Matikan **Allow new users to sign up** (v1 tertutup, hanya untuk yang diundang).
    - Aktifkan **Email**.
-   - Opsional: aktifkan **Google**. Isi Client ID dan Secret dari Google Cloud Console.
 4. **Authentication → URL Configuration**: isi **Site URL** dengan `http://localhost:5173` dulu. Nanti tambahkan domain Vercel.
 5. **Authentication → Users → Invite user**: undang email kamu sendiri (dan teman yang boleh pakai).
 6. **Project Settings → API**: salin **Project URL** dan **anon public key**.
@@ -62,7 +61,6 @@ Kalau keluar `RLS OK`, user B tidak bisa membaca atau mengubah data user A.
 2. Di **Environment Variables**, isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
 3. Deploy. `vercel.json` sudah mengarahkan semua halaman ke `index.html`.
 4. Di Supabase **URL Configuration**, tambahkan domain Vercel (misal `https://mandalart.vercel.app`) ke **Site URL** dan **Redirect URLs**.
-5. Kalau pakai Google login, tambahkan domain yang sama di **Authorized JavaScript origins** di Google Cloud Console.
 
 Setelah dibuka di HP, pilih **Add to Home Screen**. Web akan terpasang seperti aplikasi.
 
@@ -86,7 +84,6 @@ Arsitekturnya sudah multi-user. Yang perlu ditambah saat membuka pendaftaran:
 
 - Nyalakan lagi **Allow new users to sign up**.
 - Pasang SMTP sendiri (misal Resend), karena email bawaan Supabase dibatasi ketat.
-- Verifikasi Google OAuth consent screen.
 - Halaman kebijakan privasi dan proteksi spam pendaftaran (misal CAPTCHA di Supabase Auth).
 
 ## Struktur folder

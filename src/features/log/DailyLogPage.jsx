@@ -25,6 +25,7 @@ import { growthOf } from '@/features/mascot/growth'
 import { useMascot } from '@/features/mascot/mascotContext'
 import { TunasPot } from '@/features/mascot/TunasPot'
 import { ReminderNudge } from '@/features/reminder/ReminderNudge'
+import { Branch } from './Branch'
 import { NoteField } from './NoteField'
 import { PeriodMap } from './PeriodMap'
 import { PeriodSheet } from './PeriodSheet'
@@ -117,7 +118,7 @@ export default function DailyLogPage() {
     )
   }
 
-  const stats = `${filled} hari mencatat, ${full} lembar penuh, sisa ${left} hari.`
+  const stats = `${filled} hari mencatat, ${full} hari penuh, sisa ${left} hari.`
   const openMap = (e) => setMap(e?.line ?? lines[0])
   const talking = moment?.who === 'kal'
   // on a day off or without a connection the cactus takes over and the date is just a date
@@ -214,9 +215,10 @@ export default function DailyLogPage() {
                       const id = `g-${g.id}${g.continued ? '-2' : ''}`
                       return (
                         <section key={g.id} aria-labelledby={id} style={{ '--rows': g.actions.length }}>
-                          <div className="catat-head">
+                          <div className="catat-head catat-cabang">
                             <h2 id={id}>{g.title}{g.continued && ', lanjutan'}</h2>
                             {total > 0 && !g.continued && <span className="tabular">{achieved} dari {total}</span>}
+                            <Branch achieved={achieved} total={total} />
                           </div>
                           <ul>
                             {g.actions.map((a) => (

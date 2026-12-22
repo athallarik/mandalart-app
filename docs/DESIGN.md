@@ -35,6 +35,7 @@ Why these: terracotta (warm) and sage (cool) are both earth tones of similar str
 
 **One action is one leaf.** Tunas' pot stands at the bottom of Catat, its stem runs up the sheet, and every achieved action grows a leaf beside its own row. The stem turns green from the pot up as the day fills; a full sheet opens a flower at the top.
 
+- **Each aspect grows on its own limb** (`log/Branch.jsx`), which starts at the stem under the aspect's name. It turns green as the aspect's actions are reached; when all of them are, it carries leaves and a flower. The count beside the name says the same in words.
 - `shared/ui/leafShape.js` holds the leaf. A leaf fills from its base, and a tick inside says "reached", so colour is never the only cue.
 - The same leaf means the same thing everywhere: on the grid its size is the week's consistency, on the action page one leaf is one day.
 
@@ -49,7 +50,7 @@ Why these: terracotta (warm) and sage (cool) are both earth tones of similar str
 - Phones: date header, one list along the stem (leaves alternate left and right), the pot bar with the count and one line of text. From 900px the stem stands in the middle with aspects on both sides, split to equal height; one long aspect continues on the other side as "…, lanjutan".
 - From 1200px the calendar becomes a panel on the left: date, period map fitted to the panel (long periods wrap into bands), and a card for the note. The plant fills the rest: rows spread over the full height, and a short list is drawn up to 1.6× larger (`sheetScale`). Hairlines tie the `+` at the edge to its row.
 - Very wide windows (1800px and up) draw the pot and the action page larger (`--big`); the grid grows from 2300px.
-- **A tap anywhere on a row reaches the target**; a second tap brings the earlier number back, so a slip loses nothing. `−` and `+` move by a round share of the target (`stepOf`). Tapping the number itself opens exact entry.
+- **A tap on the leaf reaches the target**; a second tap brings the earlier number back, so a slip loses nothing. Yes/no and one-off actions take that tap anywhere on the row. For a number the name and amount open exact entry instead, so a stray tap while scrolling never logs a full target. `−` and `+` move by a round share of the target (`stepOf`).
 - The period map (GitHub style, start to end date) is on the page on desktop and in the calendar sheet on phones. The calendar sheet has finger-sized days; the small map squares are a mouse shortcut only.
 - The note saves by itself after a pause; its button saves at once and reads Simpan, Menyimpan..., Tersimpan or Coba lagi. Unsent text stays on the device (`data/noteDrafts.js`) and is sent later, always to the day it was written.
 - Any day from day 1 opens (`/catat?tgl=YYYY-MM-DD`). The last 7 days are editable, older ones are view-only.
@@ -58,6 +59,7 @@ Why these: terracotta (warm) and sage (cool) are both earth tones of similar str
 
 - Every 3×3 block is a rosette: leaves start at the middle cell and point outward. The goal cell is Tunas' pot.
 - From 1200px the full 9×9 with the chosen aspect in a side panel; below that, the eight aspects first, and a tap opens one from its cell. The panel logs today's actions directly.
+- "Ubah tujuan" sits under the goal, "Ubah aspek" under the aspect's name. Deleting an aspect deletes its actions and their history for good, so it asks first; deleting an action keeps its history.
 
 ## Action page
 
@@ -69,13 +71,13 @@ Why these: terracotta (warm) and sage (cool) are both earth tones of similar str
 ## Schedules
 
 - Every recurring action has a schedule: **Tiap hari** (default), **Hari tertentu**, or **Per minggu** (X times, any day). Set in the same editor everywhere: wizard, "Tambah aksi", "Ubah aksi".
-- *Hari tertentu* actions are absent from other days' sheets. *Per minggu* actions are always there with "2/3 minggu ini"; they add to the tally when done but never block a full sheet.
+- *Hari tertentu* actions are absent from other days' sheets. *Per minggu* actions are always there with "2/3 minggu ini"; they add to the tally when done but never block a full sheet. *Sekali jadi* actions work the same way: they count on the day they are finished.
 - Consistency, streaks, target suggestions and the reminder all follow the schedule. Days with nothing scheduled do not break a streak.
 - A change applies from Monday of the current week; older weeks keep the rule they were judged by. Actions from before schedules existed take their first schedule for the past too.
 
 ## Note and reminder
 
-- **Catatan harian**: one free-text note closing the day's sheet, same edit window as the sheet. Archived periods list their notes.
+- **Jurnal harian**: one free-text note closing the day's sheet, same edit window as the sheet. Archived periods list their notes.
 - **Pengingat**: at most one notification a day, only when the sheet is not full, never guilt-tripping. Offered once on Catat, managed in Akun; tapping it opens Catat.
 
 ## The four characters
@@ -134,7 +136,7 @@ The pot is part of the page, not a popup. Its face and line always follow the op
 ## Motion
 
 - Leaves, stem and flower are CSS transitions; the characters are moved by springs (`characters/stage.js`, `mascot/physics.js`); the loop stops when everyone is still. Both continue from where they are, so any reaction can be interrupted.
-- Everyday feedback stays under 300ms; only big moments run longer, and any tap clears the confetti. Only `transform` and `opacity` move. Input never waits for motion.
+- Everyday feedback stays under 300ms; only big moments run longer, and any tap clears the confetti. Only `transform` and `opacity` move, plus `clip-path` on the limbs. Input never waits for motion.
 - `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`; growth overshoots a little with `cubic-bezier(0.34, 1.5, 0.64, 1)`. Press = `scale(0.97)`.
 
 ## Trying it out

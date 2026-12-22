@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { minDate } from '@/domain/dates'
 import { periodSummary } from '@/domain/summary'
 import { useLogs, useMandalart, useNotes, useToday } from '@/data/hooks'
@@ -12,6 +12,7 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 import { buildGridModel } from '@/features/grid/gridModel'
 import { MandalartGrid } from '@/features/grid/MandalartGrid'
 import { ZoomGrid } from '@/features/grid/ZoomGrid'
+import { leafLegend } from '@/features/grid/layout'
 import { PeriodSummary } from './PeriodSummary'
 
 export default function ArchiveViewPage() {
@@ -36,19 +37,19 @@ export default function ArchiveViewPage() {
 
   return (
     <Page width="max-w-[85rem]">
-      <Link to="/arsip" className="mb-3 inline-flex h-11 items-center gap-2 font-semibold text-muted transition-[color] duration-150 hover:text-ink"><ArrowLeft className="size-4" aria-hidden />Arsip</Link>
+      <Link to="/arsip" className="-ml-1.5 mb-3 inline-flex h-11 items-center gap-1 font-bold"><ChevronLeft className="size-5" aria-hidden />Arsip</Link>
       <p className="label text-muted">Arsip</p>
       <h1 className="display mb-8 mt-1.5 text-[2.25rem] text-balance md:text-[3rem]">{tree.goal}</h1>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div>
-          {desktop ? <MandalartGrid model={model} readOnly {...handlers} /> : <ZoomGrid model={model} zoomed={zoomed} setZoomed={setZoomed} readOnly {...handlers} />}
-          <p className="mt-4 text-xs text-muted">Makin hijau, makin konsisten sepanjang periode</p>
+          {desktop ? <MandalartGrid model={model} readOnly {...handlers} /> : <ZoomGrid span="sepanjang periode" model={model} zoomed={zoomed} setZoomed={setZoomed} readOnly {...handlers} />}
+          {desktop && <p className="mt-4 text-[0.9375rem] text-muted">{leafLegend('sepanjang periode')}</p>}
         </div>
         <div className="flex flex-col gap-4">
           <PeriodSummary tree={tree} summary={summary} />
           {notes.byDate.size > 0 && (
-            <Section title="Catatan harian" aside={<span className="text-xs font-semibold text-muted">{notes.byDate.size} catatan</span>}>
-              <ol className="-mt-2 max-h-[28rem] divide-y divide-rule overflow-y-auto" tabIndex={0} aria-label="Catatan harian">
+            <Section title="Jurnal harian" aside={<span className="text-xs font-semibold text-muted">{notes.byDate.size} hari</span>}>
+              <ol className="-mt-2 max-h-[28rem] divide-y divide-rule overflow-y-auto" tabIndex={0} aria-label="Jurnal harian">
                 {[...notes.byDate].sort(([a], [b]) => b.localeCompare(a)).map(([d, body]) => (
                   <li key={d} className="py-3">
                     <p className="label text-muted">{formatWeekday(d)}</p>
