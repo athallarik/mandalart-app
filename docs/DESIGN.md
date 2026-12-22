@@ -60,6 +60,7 @@ Why these: terracotta (warm) and sage (cool) are both earth tones of similar str
 - Every 3×3 block is a rosette: leaves start at the middle cell and point outward. The goal cell is Tunas' pot.
 - From 1200px the full 9×9 with the chosen aspect in a side panel; below that, the eight aspects first, and a tap opens one from its cell. The panel logs today's actions directly.
 - "Ubah tujuan" sits under the goal, "Ubah aspek" under the aspect's name. Deleting an aspect deletes its actions and their history for good, so it asks first; deleting an action keeps its history.
+- Ending the period early stands apart at the bottom, says it is about the whole Mandalart, and asks to type AKHIRI: there is no way back.
 
 ## Action page
 

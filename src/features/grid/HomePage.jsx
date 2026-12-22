@@ -105,11 +105,15 @@ export default function HomePage() {
         <AspectPanel aspect={aspect} todayIds={new Set(groups.flatMap((g) => g.actions).map((a) => a.id))} logsByAction={logs.byAction} today={today} onLog={save}
           highlight={picked.action} line={tunas.line} onEdit={(a) => setDialog({ kind: 'aspect', slot: a.slot, aspect: a })}>
           {full && <p className="mx-3 mt-3 text-[0.9375rem] text-muted">{leafLegend('dalam 7 hari')}</p>}
-          <button type="button" onClick={() => setDialog({ kind: 'archive', early: true })} className="pressable mx-3 mt-4 inline-flex h-11 items-center text-[0.9375rem] text-muted underline underline-offset-4 hover:text-ink">Akhiri periode lebih awal</button>
+          <section className="mx-3 mt-10 border-t-2 border-ink pt-4" aria-labelledby="akhiri">
+            <h2 id="akhiri" className="font-bold">Akhiri periode lebih awal</h2>
+            <p className="mb-3 mt-1 text-[0.9375rem] text-muted">Menghentikan seluruh Mandalart ini, bukan cuma satu aspek. Tidak bisa dibatalkan.</p>
+            <Button variant="danger" onClick={() => setDialog({ kind: 'archive', early: true })}>Akhiri periode...</Button>
+          </section>
         </AspectPanel>
       )}
 
-      {dialog?.kind === 'archive' && <ArchiveDialog tree={tree} early={dialog.early} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'archive' && <ArchiveDialog tree={tree} early={dialog.early} left={left} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'add-action' && <AddActionDialog target={dialog} today={today} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'aspect' && <AspectDialog mandalartId={tree.id} slot={dialog.slot} aspect={dialog.aspect} onClose={() => setDialog(null)}
         onRemoved={() => { setZoomed(null); setPicked({ aspect: null, action: null }) }} />}
